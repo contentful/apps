@@ -7,8 +7,6 @@ import { Button, ValidationMessage } from '@contentful/f36-components';
 
 import { normalizeMessage, isOutOfOrder, isDuplicate, messageToState } from './message-processor';
 
-import { EVENT_TRIGGERED, EVENT_TRIGGER_FAILED } from '../constants';
-
 const styles = {
   info: css({
     color: tokens.gray600,
@@ -34,11 +32,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
 
   componentDidMount() {}
 
-  componentWillUnmount() {
-    if (this.pubsub) {
-      this.pubsub.stop();
-    }
-  }
+  componentWillUnmount() {}
 
   build = async () => {
     const { buildHookId } = this.props.site;
