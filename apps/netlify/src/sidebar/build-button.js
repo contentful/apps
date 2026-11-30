@@ -5,7 +5,9 @@ import { css } from '@emotion/css';
 import tokens from '@contentful/f36-tokens';
 import { Button, ValidationMessage } from '@contentful/f36-components';
 
-import { normalizeMessage, isOutOfOrder, isDuplicate, messageToState } from './message-processor';
+import { messageToState } from './message-processor';
+
+import { EVENT_BUILD_STARTED, EVENT_BUILD_FAILED } from '../constants';
 
 const styles = {
   info: css({
@@ -26,22 +28,47 @@ export default class NeflifySidebarBuildButton extends React.Component {
     site: PropTypes.object.isRequired,
     users: PropTypes.arrayOf(PropTypes.object.isRequired).isRequired,
     userId: PropTypes.string.isRequired,
+    sdk: PropTypes.object.isRequired,
   };
 
   state = {};
 
-  componentDidMount() {}
+  componentDidMount() {
+    const { site } = this.props;
 
-  componentWillUnmount() {}
+    if (!site.name || !site.netlifySiteId || !site.buildHookId) {
+      this.setState({ misconfigured: true });
+      return;
+    }
+
+    this.setState({ ready: true });
+  }
 
   build = async () => {
     const { buildHookId } = this.props.site;
     const buildHookUrl = `https://api.netlify.com/build_hooks/${buildHookId}`;
-    const res = await fetch(buildHookUrl, { method: 'POST' });
+
+    this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED, t: new Date() }) });
+
+    try {
+      const res = await fetch(buildHookUrl, { method: 'POST' });
+
+      if (!res.ok) {
+        throw new Error(`Netlify responded with ${res.status} ${res.statusText}`.trim());
+      }
+
+      // Without realtime updates nothing else will end the "busy" state.
+      this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
+    } catch (error) {
+      this.setState(
+        messageToState({ event: EVENT_BUILD_FAILED, t: new Date(), error: error.message })
+      );
+      this.props.sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
+    }
   };
 
   render() {
-    const { ready, busy, status, misconfigured, info, ok, staleBuildDetected } = this.state;
+    const { ready, busy, status, misconfigured, info, ok } = this.state;
 
     return (
       <div className={styles.body}>
@@ -56,14 +83,6 @@ export default class NeflifySidebarBuildButton extends React.Component {
         {misconfigured && (
           <div className={styles.info}>
             <ValidationMessage>Check Netlify App configuration!</ValidationMessage>
-          </div>
-        )}
-        {staleBuildDetected && (
-          <div className={styles.info}>
-            <ValidationMessage>
-              Contentful lost connection to update the build status. Verify that your last build
-              completed successfully in the Netlify app.
-            </ValidationMessage>
           </div>
         )}
         {info && (

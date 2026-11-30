@@ -71,6 +71,7 @@ export default class NetlifySidebar extends React.Component {
           users={users}
           userId={this.props.sdk.user.sys.id}
           site={selectedSite}
+          sdk={this.props.sdk}
         />
         <div className={styles.separator} />
         <IconButton
