@@ -7,7 +7,7 @@ import { Button, ValidationMessage } from '@contentful/f36-components';
 
 import { messageToState } from './message-processor';
 
-import { EVENT_BUILD_STARTED, EVENT_BUILD_FAILED } from '../constants';
+import { EVENT_BUILD_STARTED, EVENT_BUILD_FAILED, NETLIFY_BUILD_ACTION_ID } from '../constants';
 
 const styles = {
   info: css({
@@ -45,16 +45,20 @@ export default class NeflifySidebarBuildButton extends React.Component {
   }
 
   build = async () => {
-    const { buildHookId } = this.props.site;
-    const buildHookUrl = `https://api.netlify.com/build_hooks/${buildHookId}`;
+    const { sdk, site } = this.props;
 
     this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED, t: new Date() }) });
 
     try {
-      const res = await fetch(buildHookUrl, { method: 'POST' });
+      const { response } = await sdk.cma.appActionCall.createWithResponse(
+        { appDefinitionId: sdk.ids.app, appActionId: NETLIFY_BUILD_ACTION_ID },
+        { parameters: { siteName: site.netlifySiteName } }
+      );
 
-      if (!res.ok) {
-        throw new Error(`Netlify responded with ${res.status} ${res.statusText}`.trim());
+      const { success, error } = JSON.parse(response.body);
+
+      if (!success) {
+        throw new Error(error);
       }
 
       // Without realtime updates nothing else will end the "busy" state.
@@ -63,7 +67,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
       this.setState(
         messageToState({ event: EVENT_BUILD_FAILED, t: new Date(), error: error.message })
       );
-      this.props.sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
+      sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
     }
   };
 
