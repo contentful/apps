@@ -29,11 +29,26 @@ function makeSaveBtnText(skuType: SkuType) {
       }
     };
   }
+
+  if (skuType === 'variant') {
+    return (selectedSKUs: string[]) => {
+      switch (selectedSKUs.length) {
+        case 0:
+          return 'Save variants';
+        case 1:
+          return 'Save 1 variant';
+        default:
+          return `Save ${selectedSKUs.length} variants`;
+      }
+    };
+  }
 }
 
 function makeSearchPlaceholderText(skuType: string | undefined): string {
   if (skuType === 'category') {
     return 'Search by category name, slug, or key...';
+  } else if (skuType === 'variant') {
+    return 'Search for a product or variant...';
   } else {
     return 'Search for a product...';
   }
@@ -69,7 +84,7 @@ export async function renderDialog(sdk: DialogAppSDK) {
     makeSearchPlaceholderText,
     makeSearchHelpText,
     hideSearch: false,
-    showSearchBySkuOption: skuType === 'product',
+    showSearchBySkuOption: skuType === 'product' || skuType === 'variant',
   });
 
   sdk.window.startAutoResizer();
