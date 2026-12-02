@@ -1,7 +1,6 @@
 import { configToParameters, parametersToConfig } from '../src/config';
 
 const config = {
-  netlifyHookIds: ['hook1', 'hook2'],
   sites: [
     {
       assetDeploysOn: true,
@@ -34,7 +33,6 @@ const config = {
 };
 
 const parameters = {
-  notificationHookIds: 'hook1,hook2',
   buildHookIds: 'bh1,bh2,bh3',
   names: 'Site 1,Site 2,Site 3',
   siteIds: 'id1,id2,id3',
@@ -88,8 +86,6 @@ describe('config', () => {
       result.sites.map(({ selectedContentTypes }) => expect(selectedContentTypes).toEqual([]));
 
       expect(result.sites.length).toEqual(3);
-
-      expect(result.netlifyHookIds).toEqual(['hook1', 'hook2']);
     });
   });
 });
