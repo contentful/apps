@@ -1,17 +1,17 @@
-Netlify App
-===
+# Netlify App
 
 ## Local Development
 
 The Netlify App is a React app (in `src`) plus two Contentful Functions (in `functions`) which handle
 Netlify build hooks:
 
-* `handleNetlifyBuild`: triggered by the `Netlify Build` app action, fires the build hook of one site.
-* `appEventHandler`: fires the configured build hooks when Entries or Assets are published/unpublished.
+- `handleNetlifyBuild`: triggered by the `Netlify Build` app action, fires the build hook of one site.
+- `appEventHandler`: fires the configured build hooks when Entries or Assets are published/unpublished.
 
 ### Launching the app
 
 Run:
+
 ```
 npm run start
 ```

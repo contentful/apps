@@ -5,10 +5,9 @@ import { css } from '@emotion/css';
 import tokens from '@contentful/f36-tokens';
 import { Button, ValidationMessage } from '@contentful/f36-components';
 
-import { normalizeMessage, isOutOfOrder, isDuplicate, messageToState } from './message-processor';
-import { createPubSub } from './pubnub-client';
+import { messageToState } from './message-processor';
 
-import { EVENT_TRIGGERED, EVENT_TRIGGER_FAILED } from '../constants';
+import { EVENT_BUILD_STARTED, EVENT_BUILD_FAILED, NETLIFY_BUILD_ACTION_ID } from '../constants';
 
 const styles = {
   info: css({
@@ -29,15 +28,12 @@ export default class NeflifySidebarBuildButton extends React.Component {
     site: PropTypes.object.isRequired,
     users: PropTypes.arrayOf(PropTypes.object.isRequired).isRequired,
     userId: PropTypes.string.isRequired,
+    sdk: PropTypes.object.isRequired,
   };
 
-  state = { history: [] };
+  state = {};
 
   componentDidMount() {
-    this.createPubSub();
-  }
-
-  createPubSub = async () => {
     const { site } = this.props;
 
     if (!site.name || !site.netlifySiteId || !site.buildHookId) {
@@ -45,103 +41,38 @@ export default class NeflifySidebarBuildButton extends React.Component {
       return;
     }
 
-    this.pubsub = createPubSub(
-      site.netlifySiteId + site.buildHookId,
-      normalizeMessage.bind(null, site.netlifySiteId, this.props.users)
-    );
-
-    this.pubsub.addListener((msg) => {
-      const inOrder = !isOutOfOrder(msg, this.state.history);
-      const notDuplicate = !isDuplicate(msg, this.state.history);
-
-      if (inOrder && notDuplicate) {
-        this.setState(({ history }) => {
-          return {
-            history: [msg].concat(history),
-            staleBuildDetected: false, // Clear warning when new messages arrive
-            ...messageToState(msg),
-          };
-        });
-      }
-    });
-
-    await this.pubsub.start();
-
-    const history = await this.pubsub.getHistory();
-    const cleanHistory = history
-      .filter((msg, i, history) => !isOutOfOrder(msg, history.slice(i + 1)))
-      .filter((msg, i, history) => !isDuplicate(msg, history.slice(i + 1)));
-
-    let staleTriggeredMessageFound = false;
-
-    // Check if the most recent message is a stale triggered message
-    if (cleanHistory.length > 0) {
-      const latestMessage = cleanHistory[0];
-      if (latestMessage.event === EVENT_TRIGGERED && latestMessage.t) {
-        const messageAge = Date.now() - latestMessage.t.getTime();
-        const fiveMinutesMs = 5 * 60 * 1000;
-        if (messageAge > fiveMinutesMs) {
-          // This is a stale triggered message that was never completed
-          staleTriggeredMessageFound = true;
-        }
-      }
-    }
-
-    const filteredHistory = cleanHistory.filter((msg) => {
-      // Filter out stale "triggered" messages older than 5 minutes
-      if (msg.event === EVENT_TRIGGERED && msg.t) {
-        const messageAge = Date.now() - msg.t.getTime();
-        const fiveMinutesMs = 5 * 60 * 1000;
-        if (messageAge > fiveMinutesMs) {
-          return false; // Filter out stale triggered message
-        }
-      }
-      return true;
-    });
-
-    const stateUpdate = { history: filteredHistory };
-
-    if (filteredHistory.length > 0) {
-      Object.assign(stateUpdate, messageToState(filteredHistory[0]));
-    }
-
-    // Only show warning if the most recent message was a stale triggered (truly stuck)
-    if (staleTriggeredMessageFound) {
-      stateUpdate.staleBuildDetected = true;
-    }
-
-    this.setState(stateUpdate);
-
     this.setState({ ready: true });
-  };
-
-  componentWillUnmount() {
-    if (this.pubsub) {
-      this.pubsub.stop();
-    }
   }
 
   build = async () => {
-    this.pubsub.publish({
-      contentful: true,
-      event: EVENT_TRIGGERED,
-      userId: this.props.userId,
-    });
+    const { sdk, site } = this.props;
 
-    const { buildHookId } = this.props.site;
-    const buildHookUrl = `https://api.netlify.com/build_hooks/${buildHookId}`;
-    const res = await fetch(buildHookUrl, { method: 'POST' });
+    this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED, t: new Date() }) });
 
-    if (!res.ok) {
-      this.pubsub.publish({
-        contentful: true,
-        event: EVENT_TRIGGER_FAILED,
-      });
+    try {
+      const { response } = await sdk.cma.appActionCall.createWithResponse(
+        { appDefinitionId: sdk.ids.app, appActionId: NETLIFY_BUILD_ACTION_ID },
+        { parameters: { siteName: site.netlifySiteName } }
+      );
+
+      const { success, error } = JSON.parse(response.body);
+
+      if (!success) {
+        throw new Error(error);
+      }
+
+      // Without realtime updates nothing else will end the "busy" state.
+      this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
+    } catch (error) {
+      this.setState(
+        messageToState({ event: EVENT_BUILD_FAILED, t: new Date(), error: error.message })
+      );
+      sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
     }
   };
 
   render() {
-    const { ready, busy, status, misconfigured, info, ok, staleBuildDetected } = this.state;
+    const { ready, busy, status, misconfigured, info, ok } = this.state;
 
     return (
       <div className={styles.body}>
@@ -156,14 +87,6 @@ export default class NeflifySidebarBuildButton extends React.Component {
         {misconfigured && (
           <div className={styles.info}>
             <ValidationMessage>Check Netlify App configuration!</ValidationMessage>
-          </div>
-        )}
-        {staleBuildDetected && (
-          <div className={styles.info}>
-            <ValidationMessage>
-              Contentful lost connection to update the build status. Verify that your last build
-              completed successfully in the Netlify app.
-            </ValidationMessage>
           </div>
         )}
         {info && (
