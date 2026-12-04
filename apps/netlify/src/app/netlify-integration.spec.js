@@ -8,16 +8,10 @@ describe('netlify-integration', () => {
     NetlifyClient.createBuildHook.mockImplementation(() => {
       return Promise.resolve({ id: 'build-hook-id-1' });
     });
-
-    [1, 2, 3].forEach((i) => {
-      NetlifyClient.createNotificationHook.mockImplementationOnce(() => {
-        return Promise.resolve({ id: `notification-hook-id-${i}` });
-      });
-    });
   });
 
   describe('install', () => {
-    it('creates build and notification hooks', async () => {
+    it('creates build hooks', async () => {
       const config = await NetlifyIntegration.install({
         config: {
           sites: [
@@ -77,12 +71,6 @@ describe('netlify-integration', () => {
 
   describe('update', () => {
     it('removes existing hooks and continues as in installation', async () => {
-      const notificationHooks = [
-        'notification-hook-id-1',
-        'notification-hook-id-2',
-        'notification-hook-id-3',
-      ];
-
       await NetlifyIntegration.update({
         config: {
           sites: [
