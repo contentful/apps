@@ -1,16 +1,32 @@
 import React from 'react';
 import Sidebar from './Sidebar';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import { mockSdk } from './test-utils/mocksdk';
 
-describe('Sidebar component', () => {
-  it('Component text exists', () => {
-    const { getByText } = render(<Sidebar sdk={mockSdk} />);
+describe('GraphiQL sidebar', () => {
+  it('opens the editor without using installation parameters', () => {
+    const entry = { id: 'current-entry' };
+    const openCurrentApp = vi.fn().mockResolvedValue(undefined);
+    const startAutoResizer = vi.fn();
+    const stopAutoResizer = vi.fn();
+    const { unmount } = render(
+      <Sidebar
+        sdk={{
+          ...mockSdk,
+          window: { ...mockSdk.window, startAutoResizer, stopAutoResizer },
+          dialogs: { ...mockSdk.dialogs, openCurrentApp },
+          entry: { ...mockSdk.entry, getSys: vi.fn().mockReturnValue(entry) },
+        }}
+      />
+    );
 
-    expect(
-      getByText(
-        /To use GraphQL playground. Please define the CPA installation parameter in your app configuration./
-      )
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open GQL Playground' }));
+    expect(openCurrentApp).toHaveBeenCalledWith(
+      expect.objectContaining({ parameters: { entry: JSON.stringify(entry) } })
+    );
+    expect(startAutoResizer).toHaveBeenCalledOnce();
+    unmount();
+    expect(stopAutoResizer).toHaveBeenCalledOnce();
   });
 });

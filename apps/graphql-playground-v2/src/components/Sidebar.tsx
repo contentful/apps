@@ -1,5 +1,5 @@
-import React from 'react';
-import { Paragraph, Button, Note } from '@contentful/f36-components';
+import React, { useEffect } from 'react';
+import { Button, Paragraph } from '@contentful/f36-components';
 import { SidebarAppSDK } from '@contentful/app-sdk';
 
 interface SidebarProps {
@@ -8,13 +8,12 @@ interface SidebarProps {
 
 const Sidebar = (props: SidebarProps) => {
   const { sdk } = props;
-  // @ts-ignore
-  const cpaToken = sdk?.parameters?.installation?.cpaToken;
+  useEffect(() => {
+    sdk.window.startAutoResizer();
+    return () => sdk.window.stopAutoResizer();
+  }, [sdk]);
 
-  sdk.window.startAutoResizer();
   const openGQLPlayground = () => {
-    console.log('hello?');
-    console.log(sdk.entry.getSys());
     sdk.dialogs.openCurrentApp({
       width: 'fullWidth',
       minHeight: '800px',
@@ -26,17 +25,12 @@ const Sidebar = (props: SidebarProps) => {
     });
   };
 
-  return cpaToken ? (
+  return (
     <Paragraph>
       <Button onClick={openGQLPlayground} style={{ width: '100%' }}>
         Open GQL Playground
       </Button>
     </Paragraph>
-  ) : (
-    <Note variant="warning">
-      To use GraphQL playground. Please define the CPA installation parameter in your app
-      configuration.
-    </Note>
   );
 };
 
