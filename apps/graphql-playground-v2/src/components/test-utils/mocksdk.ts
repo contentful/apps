@@ -1,20 +1,10 @@
-const mockSdk: any = {
-  window: {
-    // updateHeight: jest.fn().mockReturnValue(null),
-    startAutoResizer: jest.fn(),
-  },
-  app: {
-    onConfigure: jest.fn(),
-    getParameters: jest.fn().mockReturnValueOnce({}),
-    setReady: jest.fn(),
-    getCurrentState: jest.fn(),
-    isInstalled: jest.fn(),
-    onConfigurationCompleted: jest.fn(),
-  },
+import type { EditorAppSDK, FieldAppSDK, PageAppSDK, SidebarAppSDK } from '@contentful/app-sdk';
+import { vi } from 'vitest';
+
+export const mockSdk = {
+  window: { startAutoResizer: vi.fn() },
   ids: {
     app: 'test-app',
     space: 'test-space',
   },
-};
-
-export { mockSdk };
+} as unknown as EditorAppSDK & FieldAppSDK & PageAppSDK & SidebarAppSDK;

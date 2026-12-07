@@ -1,4 +1,4 @@
-import React, { Component, ChangeEvent } from 'react';
+import React, { ChangeEvent, Component } from 'react';
 import { ConfigAppSDK, OnConfigureHandlerReturn } from '@contentful/app-sdk';
 import {
   Card,
@@ -13,11 +13,9 @@ import {
 import logoUrl from '../assets/logo.png';
 import sidebarScreenshotUrl from '../assets/sidebar.png';
 
-export interface AppInstallationParameters {
-  cpaToken: string;
+interface AppInstallationParameters {
+  cpaToken?: string;
 }
-
-type ParameterKeys = keyof AppInstallationParameters;
 
 interface ConfigProps {
   sdk: ConfigAppSDK;
@@ -25,7 +23,8 @@ interface ConfigProps {
 
 interface ConfigState {
   currentTab: string;
-  parameters: AppInstallationParameters;
+  cpaToken: string;
+  hasSavedToken: boolean;
 }
 
 const TABS = [
@@ -39,7 +38,7 @@ const TABS = [
     }: {
       sdk: ConfigAppSDK;
       state: ConfigState;
-      onInputChange: (event: ChangeEvent) => void;
+      onInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
     }) => (
       <>
         <Paragraph>
@@ -56,15 +55,20 @@ const TABS = [
             </TextLink>{' '}
             and save the Content Preview API token below:
           </Paragraph>
-          <FormControl id="cpaToken">
+          <FormControl id="cpaToken" isRequired={!state.hasSavedToken}>
             <FormControl.Label>CPA token</FormControl.Label>
             <TextInput
               name="cpaToken"
-              id="cpaToken"
-              isRequired
-              value={state.parameters.cpaToken}
+              type="password"
+              autoComplete="new-password"
+              value={state.cpaToken}
               onChange={onInputChange}
             />
+            {state.hasSavedToken && (
+              <FormControl.HelpText>
+                Leave this field blank to keep the saved token.
+              </FormControl.HelpText>
+            )}
           </FormControl>
           <Note>
             The CPA (Content Preview API) token allows you to also access preview data when using
@@ -119,65 +123,57 @@ const TABS = [
 ];
 
 export default class Config extends Component<ConfigProps, ConfigState> {
-  sdk: ConfigAppSDK;
-
-  constructor(props: ConfigProps) {
-    super(props);
-    this.state = { currentTab: 'configuration', parameters: { cpaToken: '' } };
-    this.sdk = props.sdk;
-
-    // `onConfigure` allows to configure a callback to be
-    // invoked when a user attempts to install the app or update
-    // its configuration.
-    props.sdk.app.onConfigure(() => this.onConfigure() as Promise<OnConfigureHandlerReturn>);
-  }
+  state: ConfigState = { currentTab: 'configuration', cpaToken: '', hasSavedToken: false };
 
   async componentDidMount() {
-    // Get current parameters of the app.
-    // If the app is not installed yet, `parameters` will be `null`.
-    const parameters: AppInstallationParameters | null = await this.props.sdk.app.getParameters();
+    const { app, notifier } = this.props.sdk;
 
-    this.setState(parameters ? { ...this.state, parameters } : this.state, () => {
-      // Once preparation has finished, call `setReady` to hide
-      // the loading screen and present the app to a user.
-      this.props.sdk.app.setReady();
+    app.onConfigure(this.onConfigure);
+    app.onConfigurationCompleted((error) => {
+      if (!error) {
+        this.setState({ cpaToken: '', hasSavedToken: true });
+      }
     });
+
+    try {
+      const parameters = await app.getParameters<AppInstallationParameters>();
+      this.setState({ hasSavedToken: Boolean(parameters?.cpaToken) });
+    } catch {
+      notifier.error('Unable to read the GraphiQL configuration.');
+    } finally {
+      await app.setReady();
+    }
   }
 
-  // save and install
-  onConfigure = async () => {
+  onConfigure = async (): Promise<OnConfigureHandlerReturn> => {
+    const { app, notifier } = this.props.sdk;
+
     try {
-      const currentAppState = await this.sdk.app.getCurrentState();
+      const replacementToken = this.state.cpaToken.trim();
+      const parameters = replacementToken
+        ? { cpaToken: replacementToken }
+        : await app.getParameters<AppInstallationParameters>();
 
-      console.log(currentAppState);
-
-      if (!this.state.parameters.cpaToken) {
-        this.sdk.notifier.error('Please define the Content Preview API token.');
+      if (!parameters?.cpaToken) {
+        notifier.error('Enter a Content Preview API token.');
         return false;
       }
 
+      const currentState = await app.getCurrentState();
       return {
-        parameters: this.state.parameters,
+        parameters,
         targetState: {
-          EditorInterface: {
-            ...(currentAppState ? currentAppState.EditorInterface : {}),
-          },
+          EditorInterface: currentState?.EditorInterface ?? {},
         },
       };
-    } catch (error) {
-      console.error(error);
+    } catch {
+      notifier.error('Unable to prepare the GraphiQL configuration for saving.');
+      return false;
     }
   };
 
-  onInputChange = (event: ChangeEvent): void => {
-    const target = event.target as HTMLInputElement;
-    const { name, value } = target;
-
-    this.setState({
-      parameters: {
-        [name as ParameterKeys]: value,
-      },
-    });
+  onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    this.setState({ cpaToken: event.target.value });
   };
 
   render() {
@@ -208,7 +204,7 @@ export default class Config extends Component<ConfigProps, ConfigState> {
               padding: '1em',
             }}>
             {render({
-              sdk: this.sdk,
+              sdk: this.props.sdk,
               state: this.state,
               onInputChange: this.onInputChange,
             })}

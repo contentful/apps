@@ -18,9 +18,6 @@ import EntryEditor from './components/EntryEditor';
 import Page from './components/Page';
 import Sidebar from './components/Sidebar';
 import Field from './components/Field';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-const queryClient = new QueryClient();
 
 init((sdk: BaseAppSDK) => {
   const root = document.getElementById('root');
@@ -43,11 +40,7 @@ init((sdk: BaseAppSDK) => {
     },
     {
       location: locations.LOCATION_DIALOG,
-      component: (
-        <QueryClientProvider client={queryClient}>
-          <Page sdk={sdk as unknown as PageAppSDK} />
-        </QueryClientProvider>
-      ),
+      component: <Page sdk={sdk as unknown as PageAppSDK} />,
     },
     {
       location: locations.LOCATION_ENTRY_SIDEBAR,
@@ -55,11 +48,7 @@ init((sdk: BaseAppSDK) => {
     },
     {
       location: locations.LOCATION_PAGE,
-      component: (
-        <QueryClientProvider client={queryClient}>
-          <Page sdk={sdk as unknown as PageAppSDK} />
-        </QueryClientProvider>
-      ),
+      component: <Page sdk={sdk as unknown as PageAppSDK} />,
     },
   ];
 
