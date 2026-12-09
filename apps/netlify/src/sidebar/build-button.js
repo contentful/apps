@@ -26,8 +26,6 @@ const styles = {
 export default class NeflifySidebarBuildButton extends React.Component {
   static propTypes = {
     site: PropTypes.object.isRequired,
-    users: PropTypes.arrayOf(PropTypes.object.isRequired).isRequired,
-    userId: PropTypes.string.isRequired,
     sdk: PropTypes.object.isRequired,
   };
 
@@ -47,7 +45,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
   build = async () => {
     const { sdk, site } = this.props;
 
-    this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED, t: new Date() }) });
+    this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED }) });
 
     try {
       const { response } = await sdk.cma.appActionCall.createWithResponse(
@@ -64,9 +62,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
       // Without realtime updates nothing else will end the "busy" state.
       this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
     } catch (error) {
-      this.setState(
-        messageToState({ event: EVENT_BUILD_FAILED, t: new Date(), error: error.message })
-      );
+      this.setState(messageToState({ event: EVENT_BUILD_FAILED, error: error.message }));
       sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
     }
   };

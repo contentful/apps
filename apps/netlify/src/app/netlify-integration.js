@@ -93,7 +93,6 @@ async function removeExistingHooks({ config, accessToken }) {
   try {
     await Promise.all(buildHookRemovalPromises);
   } catch (err) {
-    console.error(`ERROR HERE: ${err}`)
     // Failed removing some hooks. We can live with that.
   }
 }
