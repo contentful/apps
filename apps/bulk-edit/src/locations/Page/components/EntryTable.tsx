@@ -23,6 +23,7 @@ interface EntryTableProps {
   contentType: ContentTypeProps;
   spaceId: string;
   environmentId: string;
+  webAppHostname: string;
   defaultLocale: string;
   activePage: number;
   totalEntries: number;
@@ -74,6 +75,7 @@ export const EntryTable: React.FC<EntryTableProps> = ({
   contentType,
   spaceId,
   environmentId,
+  webAppHostname,
   defaultLocale,
   activePage,
   totalEntries,
@@ -252,7 +254,7 @@ export const EntryTable: React.FC<EntryTableProps> = ({
     if (columnIndex === DISPLAY_NAME_INDEX && !isHeaderRow) {
       const entry = entries[rowIndex];
       if (entry) {
-        const url = getEntryUrl(entry, spaceId, environmentId);
+        const url = getEntryUrl(entry, spaceId, environmentId, webAppHostname);
         window.open(url, '_blank', 'noopener,noreferrer');
       }
     } else if (allowedColumns[columnId]) {
@@ -314,6 +316,7 @@ export const EntryTable: React.FC<EntryTableProps> = ({
                     contentType={contentType}
                     spaceId={spaceId}
                     environmentId={environmentId}
+                    webAppHostname={webAppHostname}
                     defaultLocale={defaultLocale}
                     rowCheckboxes={rowCheckboxes[entry.sys.id]}
                     onCellCheckboxChange={(columnId, checked) =>
