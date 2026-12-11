@@ -13,19 +13,41 @@ vi.mock('@contentful/react-apps-toolkit', () => ({
   useSDK: () => mockSdk,
 }));
 
-// jsdom has no layout, so render every row instead of windowing by scroll position.
-vi.mock('@tanstack/react-virtual', () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        index,
-        start: index * 64,
-        size: 64,
-        end: (index + 1) * 64,
-      })),
-    getTotalSize: () => count * 64,
-  }),
+const virtualizerMock = vi.hoisted(() => ({
+  measureElement: vi.fn(),
+  visibleRange: null as { startIndex: number; endIndex: number } | null,
 }));
+
+// jsdom has no layout, so render every row unless a test sets a visible window.
+vi.mock('@tanstack/react-virtual', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-virtual')>();
+  return {
+    ...actual,
+    useVirtualizer: ({
+      count,
+      rangeExtractor = actual.defaultRangeExtractor,
+    }: {
+      count: number;
+      rangeExtractor?: typeof actual.defaultRangeExtractor;
+    }) => ({
+      measureElement: virtualizerMock.measureElement,
+      getVirtualItems: () => {
+        if (count === 0) return [];
+        const { startIndex, endIndex } = virtualizerMock.visibleRange ?? {
+          startIndex: 0,
+          endIndex: count - 1,
+        };
+        return rangeExtractor({ startIndex, endIndex, overscan: 0, count }).map((index) => ({
+          index,
+          start: index * 64,
+          size: 64,
+          end: (index + 1) * 64,
+        }));
+      },
+      getTotalSize: () => count * 64,
+    }),
+  };
+});
 
 describe('Page component', () => {
   beforeEach(() => {
@@ -99,6 +121,128 @@ describe('Page component', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run scan' }));
 
     await screen.findByText('https://example.invalid/not-found');
+  });
+
+  it('disables scroll anchoring on the virtualized results container', async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find links' }));
+
+    const link = await screen.findByText('https://example.invalid/not-found');
+
+    expect(link.closest('table')?.parentElement?.style.overflowAnchor).toBe('none');
+  });
+
+  it('measures each rendered row so wrapped rows keep their real height', async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find links' }));
+
+    const row = (await screen.findByText('https://example.invalid/not-found')).closest('tr');
+
+    expect(row).toHaveAttribute('data-index', '0');
+    expect(virtualizerMock.measureElement).toHaveBeenCalledWith(row);
+  });
+
+  describe('drag selection across virtualized rows', () => {
+    const urls = ['a', 'b', 'c', 'd'].map((suffix) => `https://example.invalid/${suffix}`);
+
+    const renderFourResultsShowingFirstRow = async () => {
+      mockSdk.cma.entry.getMany = vi.fn().mockResolvedValue({
+        items: urls.map((url, index) => ({
+          sys: { id: `entry-${index}`, contentType: { sys: { id: 'article' } } },
+          fields: { title: { 'en-US': `Entry ${index}` }, body: { 'en-US': url } },
+        })),
+      });
+      virtualizerMock.visibleRange = { startIndex: 0, endIndex: 0 };
+
+      const view = render(<Page />);
+      fireEvent.click(screen.getByRole('button', { name: 'Find links' }));
+      await screen.findByText(urls[0]);
+      return view;
+    };
+
+    const scrollTo = (rerender: (ui: React.ReactElement) => void, index: number) => {
+      virtualizerMock.visibleRange = { startIndex: index, endIndex: index };
+      rerender(<Page />);
+    };
+
+    const selectText = (anchor: Node, focus: Node) => {
+      const selection = window.getSelection()!;
+      selection.setBaseAndExtent(anchor, 0, focus, focus.textContent?.length ?? 0);
+      fireEvent(document, new Event('selectionchange'));
+    };
+
+    const textNodeOf = (url: string) => screen.getByText(url).firstChild!;
+
+    afterEach(() => {
+      virtualizerMock.visibleRange = null;
+      window.getSelection()?.removeAllRanges();
+    });
+
+    it('keeps the row where a selection started rendered after it scrolls out of view', async () => {
+      const { rerender } = await renderFourResultsShowingFirstRow();
+      const anchorRow = screen.getByText(urls[0]).closest('tr');
+
+      selectText(textNodeOf(urls[0]), textNodeOf(urls[0]));
+      scrollTo(rerender, 3);
+
+      expect(screen.getByText(urls[0]).closest('tr')).toBe(anchorRow);
+      expect(screen.getByText(urls[3])).toBeInTheDocument();
+      expect(screen.queryByText(urls[1])).not.toBeInTheDocument();
+    });
+
+    it('renders every row between the selection start and end', async () => {
+      const { rerender } = await renderFourResultsShowingFirstRow();
+      selectText(textNodeOf(urls[0]), textNodeOf(urls[0]));
+      scrollTo(rerender, 3);
+
+      selectText(textNodeOf(urls[0]), textNodeOf(urls[3]));
+
+      urls.forEach((url) => expect(screen.getByText(url)).toBeInTheDocument());
+      expect(window.getSelection()?.toString()).toContain(urls[1]);
+    });
+
+    it('returns to normal windowing once the selection is cleared', async () => {
+      const { rerender } = await renderFourResultsShowingFirstRow();
+      selectText(textNodeOf(urls[0]), textNodeOf(urls[0]));
+
+      window.getSelection()?.removeAllRanges();
+      fireEvent(document, new Event('selectionchange'));
+      scrollTo(rerender, 3);
+
+      expect(screen.queryByText(urls[0])).not.toBeInTheDocument();
+    });
+
+    it('renders every row while the whole page is selected', async () => {
+      await renderFourResultsShowingFirstRow();
+
+      window.getSelection()?.selectAllChildren(document.body);
+      fireEvent(document, new Event('selectionchange'));
+
+      urls.forEach((url) => expect(screen.getByText(url)).toBeInTheDocument());
+      urls.forEach((url) => expect(window.getSelection()?.toString()).toContain(url));
+    });
+
+    it('goes back to windowing once a select-all is cleared', async () => {
+      await renderFourResultsShowingFirstRow();
+      window.getSelection()?.selectAllChildren(document.body);
+      fireEvent(document, new Event('selectionchange'));
+
+      window.getSelection()?.removeAllRanges();
+      fireEvent(document, new Event('selectionchange'));
+
+      expect(screen.getByText(urls[0])).toBeInTheDocument();
+      expect(screen.queryByText(urls[3])).not.toBeInTheDocument();
+    });
+
+    it('ignores selections outside the results table', async () => {
+      const { rerender } = await renderFourResultsShowingFirstRow();
+      const heading = screen.getByRole('heading', { level: 1 }).firstChild!;
+
+      selectText(heading, heading);
+      scrollTo(rerender, 3);
+
+      expect(screen.queryByText(urls[0])).not.toBeInTheDocument();
+    });
   });
 
   it('does not implicitly allow the current domain when the allow list is configured', async () => {
