@@ -16,6 +16,15 @@ function getRowIndex(node: Node, table: Element, rowCount: number): number | nul
   return table.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING ? 0 : rowCount - 1;
 }
 
+function rangeCoversElement(range: Range, element: Element): boolean {
+  const elementRange = element.ownerDocument.createRange();
+  elementRange.selectNodeContents(element);
+  return (
+    range.compareBoundaryPoints(Range.START_TO_START, elementRange) <= 0 &&
+    range.compareBoundaryPoints(Range.END_TO_END, elementRange) >= 0
+  );
+}
+
 export function getSelectedRowRange(
   selection: Selection | null,
   table: Element | null,
@@ -25,9 +34,12 @@ export function getSelectedRowRange(
   if (!selection || selection.isCollapsed || !table || rowCount === 0) return null;
 
   const { anchorNode, focusNode } = selection;
-  if (!anchorNode || !focusNode || !selection.getRangeAt(0).intersectsNode(table)) return null;
+  const range = selection.getRangeAt(0);
+  if (!anchorNode || !focusNode || !range.intersectsNode(table)) return null;
 
   const lastRow = rowCount - 1;
+  if (rangeCoversElement(range, table)) return { anchor: 0, focus: lastRow };
+
   const anchor =
     getRowIndex(anchorNode, table, rowCount) ??
     (previous ? Math.min(previous.anchor, lastRow) : null);

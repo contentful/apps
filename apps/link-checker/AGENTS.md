@@ -30,7 +30,7 @@ src/
 - **Results table virtualization** (`components/locations/Page.tsx`): only rows near the viewport are in the DOM, so three things must stay in place.
   - Each row passes `ref={rowVirtualizer.measureElement}` and `data-index`, so wrapped rows with long URLs keep their real height instead of the 64px estimate.
   - The scroll container sets `overflowAnchor: 'none'`. With browser scroll anchoring on, spacer height changes nudge the scroll position, the virtualizer re-renders, and the table visibly shakes while scrolling.
-  - A `selectionchange` listener tracks the rows where a text selection starts and ends (`utils/selectedRows.ts`), and the virtualizer's `rangeExtractor` keeps every row between them rendered. Without it, the row a drag selection started on unmounts once it scrolls out of view and native copy loses the selection. Gap spacer rows keep their own keys so rows are never remounted while selected.
+  - A `selectionchange` listener tracks the rows where a text selection starts and ends (`utils/selectedRows.ts`), and the virtualizer's `rangeExtractor` keeps every row between them rendered. A selection that covers the whole table (select all) renders every filtered row until it is cleared, so native copy includes the full table. Without it, the row a drag selection started on unmounts once it scrolls out of view and native copy loses the selection. Gap spacer rows keep their own keys so rows are never remounted while selected.
 - No `src/locations/` directory — if adding a new location, add the routing in `App.tsx` following the standard pattern.
 
 ## Never / Always

@@ -212,6 +212,28 @@ describe('Page component', () => {
       expect(screen.queryByText(urls[0])).not.toBeInTheDocument();
     });
 
+    it('renders every row while the whole page is selected', async () => {
+      await renderFourResultsShowingFirstRow();
+
+      window.getSelection()?.selectAllChildren(document.body);
+      fireEvent(document, new Event('selectionchange'));
+
+      urls.forEach((url) => expect(screen.getByText(url)).toBeInTheDocument());
+      urls.forEach((url) => expect(window.getSelection()?.toString()).toContain(url));
+    });
+
+    it('goes back to windowing once a select-all is cleared', async () => {
+      await renderFourResultsShowingFirstRow();
+      window.getSelection()?.selectAllChildren(document.body);
+      fireEvent(document, new Event('selectionchange'));
+
+      window.getSelection()?.removeAllRanges();
+      fireEvent(document, new Event('selectionchange'));
+
+      expect(screen.getByText(urls[0])).toBeInTheDocument();
+      expect(screen.queryByText(urls[3])).not.toBeInTheDocument();
+    });
+
     it('ignores selections outside the results table', async () => {
       const { rerender } = await renderFourResultsShowingFirstRow();
       const heading = screen.getByRole('heading', { level: 1 }).firstChild!;

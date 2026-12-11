@@ -92,10 +92,25 @@ describe('getSelectedRowRange', () => {
     expect(getSelectedRowRange(selection, table, 4, null)).toBeNull();
   });
 
-  it('returns null for a select-all anchored on an ancestor of the table', () => {
+  it('returns every row for a select-all anchored on an ancestor of the table', () => {
     const { selection, table } = setup();
     selection.selectAllChildren(document.body);
-    expect(getSelectedRowRange(selection, table, 4, null)).toBeNull();
+    expect(getSelectedRowRange(selection, table, 4, null)).toEqual({ anchor: 0, focus: 3 });
+  });
+
+  it('returns every row for a selection that starts in the header and ends below the table', () => {
+    const { selection, table } = setup();
+    const range = document.createRange();
+    range.setStartBefore(table);
+    range.setEndAfter(document.getElementById('after')!);
+    selection.addRange(range);
+    expect(getSelectedRowRange(selection, table, 4, null)).toEqual({ anchor: 0, focus: 3 });
+  });
+
+  it('does not treat a selection of only the table contents minus the first row as covering', () => {
+    const { selection, table } = setup();
+    select(selection, 'cell-1', 'after');
+    expect(getSelectedRowRange(selection, table, 4, null)).toEqual({ anchor: 1, focus: 3 });
   });
 
   it('returns null when there are no rows or no table', () => {

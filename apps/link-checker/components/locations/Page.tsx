@@ -771,6 +771,7 @@ export default function Page() {
       });
     };
 
+    handleSelectionChange();
     document.addEventListener('selectionchange', handleSelectionChange);
     return () => document.removeEventListener('selectionchange', handleSelectionChange);
   }, [filteredResults.length]);
