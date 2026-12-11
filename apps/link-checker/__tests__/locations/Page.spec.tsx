@@ -14,7 +14,6 @@ vi.mock('@contentful/react-apps-toolkit', () => ({
 }));
 
 const virtualizerMock = vi.hoisted(() => ({
-  renderLimit: Infinity,
   measureElement: vi.fn(),
 }));
 
@@ -23,7 +22,7 @@ vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     measureElement: virtualizerMock.measureElement,
     getVirtualItems: () =>
-      Array.from({ length: Math.min(count, virtualizerMock.renderLimit) }, (_, index) => ({
+      Array.from({ length: count }, (_, index) => ({
         index,
         start: index * 64,
         size: 64,
@@ -34,12 +33,6 @@ vi.mock('@tanstack/react-virtual', () => ({
 }));
 
 describe('Page component', () => {
-  afterEach(() => {
-    virtualizerMock.renderLimit = Infinity;
-    virtualizerMock.measureElement.mockClear();
-    window.getSelection()?.removeAllRanges();
-  });
-
   beforeEach(() => {
     mockSdk.parameters.installation = {
       selectedContentTypeIds: ['article'],
@@ -130,91 +123,6 @@ describe('Page component', () => {
 
     expect(row).toHaveAttribute('data-index', '0');
     expect(virtualizerMock.measureElement).toHaveBeenCalledWith(row);
-  });
-
-  describe('copying the results table', () => {
-    const renderTwoResultsWithOneRowInDom = async () => {
-      mockSdk.cma.entry.getMany = vi.fn().mockResolvedValue({
-        items: ['a', 'b'].map((suffix) => ({
-          sys: { id: `entry-${suffix}`, contentType: { sys: { id: 'article' } } },
-          fields: {
-            title: { 'en-US': `Entry ${suffix.toUpperCase()}` },
-            body: { 'en-US': `https://example.invalid/${suffix}` },
-          },
-        })),
-      });
-      virtualizerMock.renderLimit = 1;
-
-      render(<Page />);
-      fireEvent.click(screen.getByRole('button', { name: 'Find links' }));
-      await screen.findByText('2 total');
-      expect(screen.queryByText('https://example.invalid/b')).not.toBeInTheDocument();
-    };
-
-    const copy = () => {
-      const setData = vi.fn();
-      const notCanceled = fireEvent.copy(document, { clipboardData: { setData } });
-      return { setData, notCanceled };
-    };
-
-    it('copies every filtered result as tab-separated rows when the whole table is selected', async () => {
-      await renderTwoResultsWithOneRowInDom();
-      window.getSelection()?.selectAllChildren(document.body);
-
-      const { setData, notCanceled } = copy();
-
-      expect(notCanceled).toBe(false);
-      expect(setData).toHaveBeenCalledWith(
-        'text/plain',
-        [
-          'Status\tLink\tContent type\tEntry\tField\tLocale',
-          'Not scanned\thttps://example.invalid/a\tArticle\tEntry A\tBody\ten-US',
-          'Not scanned\thttps://example.invalid/b\tArticle\tEntry B\tBody\ten-US',
-        ].join('\n')
-      );
-    });
-
-    it('copies only the filtered results', async () => {
-      await renderTwoResultsWithOneRowInDom();
-      fireEvent.change(screen.getByPlaceholderText(/search/i), {
-        target: { value: 'example.invalid/a' },
-      });
-      window.getSelection()?.selectAllChildren(document.body);
-
-      const { setData } = copy();
-
-      expect(setData.mock.calls[0][1]).toContain('https://example.invalid/a');
-      expect(setData.mock.calls[0][1]).not.toContain('https://example.invalid/b');
-    });
-
-    it('leaves a partial selection inside the table to the browser', async () => {
-      await renderTwoResultsWithOneRowInDom();
-      window.getSelection()?.selectAllChildren(screen.getByText('https://example.invalid/a'));
-
-      const { setData, notCanceled } = copy();
-
-      expect(notCanceled).toBe(true);
-      expect(setData).not.toHaveBeenCalled();
-    });
-
-    it('leaves a selection outside the table to the browser', async () => {
-      await renderTwoResultsWithOneRowInDom();
-      window.getSelection()?.selectAllChildren(screen.getByText('2 total'));
-
-      const { setData, notCanceled } = copy();
-
-      expect(notCanceled).toBe(true);
-      expect(setData).not.toHaveBeenCalled();
-    });
-
-    it('leaves an empty selection to the browser', async () => {
-      await renderTwoResultsWithOneRowInDom();
-
-      const { setData, notCanceled } = copy();
-
-      expect(notCanceled).toBe(true);
-      expect(setData).not.toHaveBeenCalled();
-    });
   });
 
   it('does not implicitly allow the current domain when the allow list is configured', async () => {

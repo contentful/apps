@@ -15,12 +15,10 @@ import {
   Text,
   TextInput,
   TextLink,
-  type BadgeVariant,
 } from '@contentful/f36-components';
 import { ExternalLinkIcon } from '@contentful/f36-icons';
 import { useSDK } from '@contentful/react-apps-toolkit';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { selectionCoversElement, toTabSeparated } from '@/utils/clipboard';
 import { normalizeDomainPattern, urlMatchesAnyDomainPattern } from '@/utils/domainPatterns';
 import { extractUrlsFromEntry, isRelativeUrl, type ExtractedUrl } from '@/utils/extractUrls';
 import { type AppInstallationParameters } from './ConfigScreen';
@@ -145,47 +143,24 @@ function buildExtractableEntry(entry: EntrySummary, contentType: ContentTypeSumm
   return { fields };
 }
 
-function getStatusLabel(result: PageLinkResult): string {
-  switch (result.status) {
-    case 'checking':
-      return result.reason ?? 'Checking';
-    case 'valid':
-      return String(result.statusCode ?? 'Valid');
-    case 'invalid':
-      return String(result.reason ?? result.statusCode ?? 'Invalid');
-    case 'unverified':
-      return result.reason ?? 'Unverified';
-    default:
-      return result.reason ?? 'Not scanned';
-  }
-}
-
-const STATUS_BADGE_VARIANTS: Record<LinkStatus, BadgeVariant> = {
-  checking: 'primary',
-  valid: 'positive',
-  invalid: 'negative',
-  unverified: 'warning',
-  unchecked: 'warning',
-};
-
 function StatusBadge({ result }: { result: PageLinkResult }) {
-  return <Badge variant={STATUS_BADGE_VARIANTS[result.status]}>{getStatusLabel(result)}</Badge>;
-}
+  if (result.status === 'checking') {
+    return <Badge variant="primary">{result.reason ?? 'Checking'}</Badge>;
+  }
 
-const RESULTS_TABLE_HEADERS = ['Status', 'Link', 'Content type', 'Entry', 'Field', 'Locale'];
+  if (result.status === 'valid') {
+    return <Badge variant="positive">{result.statusCode ?? 'Valid'}</Badge>;
+  }
 
-function resultsToTabSeparated(results: PageLinkResult[]): string {
-  return toTabSeparated([
-    RESULTS_TABLE_HEADERS,
-    ...results.map((result) => [
-      getStatusLabel(result),
-      result.url,
-      result.contentTypeName,
-      result.entryTitle,
-      result.fieldName,
-      result.locale,
-    ]),
-  ]);
+  if (result.status === 'invalid') {
+    return <Badge variant="negative">{result.reason ?? result.statusCode ?? 'Invalid'}</Badge>;
+  }
+
+  if (result.status === 'unverified') {
+    return <Badge variant="warning">{result.reason ?? 'Unverified'}</Badge>;
+  }
+
+  return <Badge variant="warning">{result.reason ?? 'Not scanned'}</Badge>;
 }
 
 function sortResults(results: PageLinkResult[]) {
@@ -785,21 +760,6 @@ export default function Page() {
   const bottomSpacerHeight =
     rowVirtualizer.getTotalSize() - (virtualRows[virtualRows.length - 1]?.end ?? 0);
 
-  const resultsTableRef = useRef<HTMLTableElement>(null);
-  useEffect(() => {
-    const handleCopy = (event: ClipboardEvent) => {
-      const table = resultsTableRef.current;
-      if (!table || !event.clipboardData) return;
-      if (!selectionCoversElement(document.getSelection(), table)) return;
-
-      event.clipboardData.setData('text/plain', resultsToTabSeparated(filteredResults));
-      event.preventDefault();
-    };
-
-    document.addEventListener('copy', handleCopy);
-    return () => document.removeEventListener('copy', handleCopy);
-  }, [filteredResults]);
-
   return (
     <Flex justifyContent="center" paddingLeft="spacingL" paddingRight="spacingL">
       <Box
@@ -958,7 +918,7 @@ export default function Page() {
             <Box
               ref={tableScrollRef}
               style={{ overflow: 'auto', maxHeight: '70vh', overflowAnchor: 'none' }}>
-              <Table ref={resultsTableRef}>
+              <Table>
                 <Table.Head>
                   <Table.Row>
                     <Table.Cell style={{ minWidth: '132px' }}>Status</Table.Cell>
