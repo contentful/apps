@@ -83,7 +83,9 @@ export default class OptimizelyClient {
     // Only Full Stack / Feature Experimentation projects use the `custom` platform.
     // Web and Edge projects are excluded.
     return allProjects.filter(
-      (project) => project.status === 'active' && project.platform === 'custom'
+      (project) =>
+        project.status === 'active' &&
+        (project.platform === 'custom' || String(project.id) === String(this.project))
     );
   };
 
