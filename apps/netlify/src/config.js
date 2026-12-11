@@ -4,6 +4,19 @@ const readCsvParam = (csv) =>
     .map((val) => val.trim())
     .filter((val) => val.length > 0);
 
+// Events are stored as a JSON string; older installations stored a plain object.
+const parseEvents = (events) => {
+  if (typeof events !== 'string') {
+    return events || {};
+  }
+
+  try {
+    return JSON.parse(events) || {};
+  } catch {
+    return {};
+  }
+};
+
 export function configToParameters(config) {
   const flat = {
     ...config.sites.reduce((acc, site) => {
@@ -48,7 +61,8 @@ export function configToParameters(config) {
           },
         };
       }, {});
-      acc = { ...acc, events: flatEvents };
+      // Installation parameters can't hold objects, so events are stored as a JSON string
+      acc = { ...acc, events: JSON.stringify(flatEvents) };
     } else {
       acc = { ...acc, [key]: flat[key].join(',') };
     }
@@ -67,7 +81,7 @@ export function parametersToConfig(parameters) {
 
   // Older installations don't have an events property, so we default
   // to an empty object if the key is falsey
-  const events = parameters.events || {};
+  const events = parseEvents(parameters.events);
 
   return {
     sites: buildHookIds.map((buildHookId, i) => {

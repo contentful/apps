@@ -39,7 +39,7 @@ const parameters = {
   siteNames: 'foo-bar,bar-baz,foo-bar-baz',
   siteUrls:
     'https://foo-bar.netlify.com,https://bar-baz.netlify.com,https://foo-bar-baz.netlify.com',
-  events: {
+  events: JSON.stringify({
     bh1: {
       assets: true,
     },
@@ -50,7 +50,7 @@ const parameters = {
       cts: '*',
       assets: true,
     },
-  },
+  }),
 };
 
 describe('config', () => {
@@ -71,6 +71,12 @@ describe('config', () => {
           ...parameters,
           names: '    Site 1   ,,   Site 2,,,, Site 3',
         })
+      ).toEqual(config);
+    });
+
+    it('reads events stored as a plain object (older installations)', () => {
+      expect(
+        parametersToConfig({ ...parameters, events: JSON.parse(parameters.events) })
       ).toEqual(config);
     });
 
