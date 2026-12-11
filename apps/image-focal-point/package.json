@@ -43,7 +43,7 @@
   ],
   "homepage": ".",
   "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "4.68.8"
+    "@rollup/rollup-linux-x64-gnu": "4.70.1"
   },
   "overrides": {
     "form-data": "^4.0.7"
