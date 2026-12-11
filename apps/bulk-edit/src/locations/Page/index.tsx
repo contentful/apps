@@ -668,6 +668,7 @@ const Page = () => {
                         contentType={selectedContentType}
                         spaceId={sdk.ids.space}
                         environmentId={sdk.ids.environment}
+                        webAppHostname={sdk.hostnames.webapp}
                         defaultLocale={defaultLocale}
                         activePage={activePage}
                         totalEntries={totalEntries}

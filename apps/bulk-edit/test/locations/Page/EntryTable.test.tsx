@@ -142,6 +142,31 @@ const mockContentType: ContentTypeProps = {
 } as ContentTypeProps;
 
 describe('EntryTable', () => {
+  it('opens the display name on the web app hostname for the current region', () => {
+    render(
+      <EntryTable
+        entries={mockEntries}
+        fields={mockFields}
+        contentType={mockContentType}
+        spaceId="space-1"
+        environmentId="env-1"
+        webAppHostname="app.eu.contentful.com"
+        defaultLocale="en-US"
+        activePage={0}
+        totalEntries={2}
+        itemsPerPage={15}
+        onPageChange={() => {}}
+        onItemsPerPageChange={() => {}}
+        pageSizeOptions={[15, 50, 100]}
+      />
+    );
+
+    expect(screen.getAllByTestId('entry-link')[0]).toHaveAttribute(
+      'href',
+      'https://app.eu.contentful.com/spaces/space-1/environments/env-1/entries/entry-1'
+    );
+  });
+
   it('renders all fields in the table header', () => {
     render(
       <EntryTable
@@ -150,6 +175,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -176,6 +202,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -204,6 +231,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -233,6 +261,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -294,6 +323,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={1}
@@ -318,6 +348,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={30}
@@ -342,6 +373,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={30}
@@ -365,6 +397,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -392,6 +425,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -435,6 +469,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -499,6 +534,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -525,6 +561,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -573,6 +610,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -622,6 +660,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
@@ -678,6 +717,7 @@ describe('EntryTable', () => {
         contentType={mockContentType}
         spaceId="space-1"
         environmentId="env-1"
+        webAppHostname="app.contentful.com"
         defaultLocale="en-US"
         activePage={0}
         totalEntries={2}
