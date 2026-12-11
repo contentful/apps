@@ -34,7 +34,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
   componentDidMount() {
     const { site } = this.props;
 
-    if (!site.name || !site.netlifySiteId || !site.buildHookId) {
+    if (!site.name || !site.netlifySiteId) {
       this.setState({ misconfigured: true });
       return;
     }
@@ -61,6 +61,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
 
       // Without realtime updates nothing else will end the "busy" state.
       this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
+      sdk.notifier.succcess("Build triggered successfully");
     } catch (error) {
       this.setState(messageToState({ event: EVENT_BUILD_FAILED, error: error.message }));
       sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
