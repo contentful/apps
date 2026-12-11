@@ -33,3 +33,4 @@ src/
 
 - **Never** fire unconstrained parallel link checks — always queue/throttle.
 - **Never** treat a CORS error as definitive proof of a broken link — surface it as "unverifiable" to the user.
+- **Never** check or report links with a scheme other than `http`/`https` (`mailto:`, `tel:`, `ftp:`, …). `utils/extractUrls.ts` drops them at extraction on purpose; they cannot be verified over HTTP and only add noise.
