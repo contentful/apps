@@ -20,6 +20,6 @@ export const handler = async (event, context) => {
   }
 
   await fireBuildHook(buildHookId);
-  
+
   return { success: true };
 };

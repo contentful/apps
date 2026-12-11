@@ -20,7 +20,6 @@ const parseEvents = (events) => {
 export function configToParameters(config) {
   const flat = {
     ...config.sites.reduce((acc, site, position) => {
-      // events[i] belongs to the site at the same position i as in the other lists
       const result = {
         buildHookIds: (acc.buildHookIds || []).concat([site.buildHookId]),
         names: (acc.names || []).concat([site.name]),
@@ -71,8 +70,6 @@ export function parametersToConfig(parameters) {
   const siteNames = readCsvParam(parameters.siteNames);
   const siteUrls = readCsvParam(parameters.siteUrls);
 
-  // Older installations don't have an events property, so we default
-  // to an empty object if the key is falsey
   const events = parseEvents(parameters.events);
 
   return {
