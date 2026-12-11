@@ -31,7 +31,6 @@ export default class NetlifySidebar extends React.Component {
     const { sites } = parametersToConfig(this.props.sdk.parameters.installation);
 
     this.state = {
-      users: [],
       sites,
       selectedSiteIndex: 0,
     };
@@ -39,21 +38,14 @@ export default class NetlifySidebar extends React.Component {
 
   componentDidMount() {
     this.props.sdk.window.startAutoResizer();
-    this.loadUsers();
   }
-
-  loadUsers = async () => {
-    const { items } = await this.props.sdk.space.getUsers();
-
-    this.setState({ users: items });
-  };
 
   selectSite = (e) => {
     this.setState({ selectedSiteIndex: parseInt(e.target.value, 10) });
   };
 
   render() {
-    const { sites, selectedSiteIndex, users } = this.state;
+    const { sites, selectedSiteIndex } = this.state;
     const selectedSite = sites[selectedSiteIndex];
 
     return (
@@ -67,10 +59,9 @@ export default class NetlifySidebar extends React.Component {
         </Select>
         <div className={styles.separator} />
         <NeflifySidebarBuildButton
-          key={`${selectedSiteIndex},${users.length}`}
-          users={users}
-          userId={this.props.sdk.user.sys.id}
+          key={selectedSiteIndex}
           site={selectedSite}
+          sdk={this.props.sdk}
         />
         <div className={styles.separator} />
         <IconButton

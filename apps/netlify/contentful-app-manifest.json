@@ -29,7 +29,7 @@
   ],
   "actions": [
     {
-      "id": "2fQy1xVEYyAL2uHkKRAKD",
+      "id": "NetlifyBuild",
       "name": "Netlify build",
       "type": "function-invocation",
       "functionId": "handleNetlifyBuild",

@@ -5,7 +5,7 @@ import { fireBuildHook, getBuildHookIdFromSiteName, validateParams } from './lib
  *
  * @param {Object} event - Contains the name of the site hosted in netlify.
  * @param {Object} context - Provides access to the CMA client and other context information
- * @returns {Object} The response from your App Action
+ * @returns {Object} `{ success: true }`, or an exception when the build could not be fired
  */
 export const handler = async (event, context) => {
   validateParams(context.appInstallationParameters);
@@ -20,5 +20,6 @@ export const handler = async (event, context) => {
   }
 
   await fireBuildHook(buildHookId);
+
   return { success: true };
 };

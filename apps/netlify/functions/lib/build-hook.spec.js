@@ -66,6 +66,21 @@ describe('filterHookIdsFromCT', () => {
     expect(ids).toEqual([hookId]);
   });
 
+  it('reads events stored as a JSON list aligned by position', () => {
+    const ids = filterHookIdsFromCT(postEvent, {
+      buildHookIds: `another-hook-id,${hookId}`,
+      events: JSON.stringify([{ cts: 'page' }, { cts: 'post' }]),
+    });
+
+    expect(ids).toEqual([hookId]);
+  });
+
+  it('returns no hook when events is not valid JSON', () => {
+    const ids = filterHookIdsFromCT(postEvent, { buildHookIds: hookId, events: '{oops' });
+
+    expect(ids).toEqual([]);
+  });
+
   it('returns the hook configured with a wildcard', () => {
     const ids = filterHookIdsFromCT(postEvent, {
       buildHookIds: hookId,

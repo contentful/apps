@@ -8,14 +8,30 @@ const validateParams = (parameters) => {
   }
 };
 
+// Events are stored as a JSON string; older installations stored a plain object.
+const parseEvents = (events) => {
+  if (typeof events !== 'string') {
+    return events || null;
+  }
+
+  try {
+    return JSON.parse(events);
+  } catch {
+    return null;
+  }
+};
+
 const filterHookIdsFromCT = ({ contentTypeId, isAsset }, parameters) => {
+  const events = parseEvents(parameters.events);
+
   // for old params
-  if (!parameters.events) {
+  if (!events) {
     return [];
   }
 
-  return parameters.buildHookIds.split(',').filter((hookId) => {
-    const hookEvents = parameters.events[hookId];
+  return parameters.buildHookIds.split(',').filter((hookId, position) => {
+    // Events are a list aligned by position; older installations keyed them by build hook id
+    const hookEvents = events[position] || events[hookId];
     if (!(hookEvents && (hookEvents.cts || hookEvents.assets))) {
       return false;
     }
