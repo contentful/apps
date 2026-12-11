@@ -2,6 +2,8 @@ import uniqBy from 'lodash.uniqby';
 
 import * as NetlifyClient from './netlify-client';
 
+const NETLIFY_HOOK_EVENTS = ['deploy_building', 'deploy_created', 'deploy_failed'];
+
 export async function install({ config, accessToken }) {
   config = prepareConfig(config);
 
