@@ -27,7 +27,10 @@ src/
 
 - **Link checking via frontend**: HTTP requests to external URLs are made from the browser. CORS restrictions on third-party URLs will cause many links to appear broken even when they are not — a 4xx CORS error is indistinguishable from a real 404 at the browser level without a backend proxy. This is a known limitation.
 - **Rate limiting**: the app must throttle outbound link check requests — checking every link in a large space simultaneously will rate-limit both the CMA (for fetching entries) and the target servers.
-- **Results table scroll anchoring**: the virtualized results container in `components/locations/Page.tsx` sets `overflowAnchor: 'none'`. Rows are estimated at a fixed height while real rows wrap long URLs, so the spacer heights shift as rows mount and unmount. With browser scroll anchoring on, each shift nudges the scroll position, the virtualizer re-renders, and the table visibly shakes while scrolling. Keep it off.
+- **Results table virtualization** (`components/locations/Page.tsx`): only rows near the viewport are in the DOM, so three things must stay in place.
+  - Each row passes `ref={rowVirtualizer.measureElement}` and `data-index`, so wrapped rows with long URLs keep their real height instead of the 64px estimate.
+  - The scroll container sets `overflowAnchor: 'none'`. With browser scroll anchoring on, spacer height changes nudge the scroll position, the virtualizer re-renders, and the table visibly shakes while scrolling.
+  - A document `copy` listener replaces the clipboard with every filtered result as tab-separated text when the selection covers the whole results table (e.g. select all). Native copy would only include the rendered rows. Partial selections are left to the browser.
 - No `src/locations/` directory — if adding a new location, add the routing in `App.tsx` following the standard pattern.
 
 ## Never / Always
