@@ -39,18 +39,18 @@ const parameters = {
   siteNames: 'foo-bar,bar-baz,foo-bar-baz',
   siteUrls:
     'https://foo-bar.netlify.com,https://bar-baz.netlify.com,https://foo-bar-baz.netlify.com',
-  events: JSON.stringify({
-    bh1: {
+  events: JSON.stringify([
+    {
       assets: true,
     },
-    bh2: {
+    {
       cts: 'type1,type2',
     },
-    bh3: {
+    {
       cts: '*',
       assets: true,
     },
-  }),
+  ]),
 };
 
 describe('config', () => {
@@ -74,9 +74,29 @@ describe('config', () => {
       ).toEqual(config);
     });
 
-    it('reads events stored as a plain object (older installations)', () => {
+    it('reads events keyed by position', () => {
       expect(
-        parametersToConfig({ ...parameters, events: JSON.parse(parameters.events) })
+        parametersToConfig({
+          ...parameters,
+          events: JSON.stringify({
+            0: { assets: true },
+            1: { cts: 'type1,type2' },
+            2: { cts: '*', assets: true },
+          }),
+        })
+      ).toEqual(config);
+    });
+
+    it('reads events keyed by build hook id (older installations)', () => {
+      expect(
+        parametersToConfig({
+          ...parameters,
+          events: {
+            bh1: { assets: true },
+            bh2: { cts: 'type1,type2' },
+            bh3: { cts: '*', assets: true },
+          },
+        })
       ).toEqual(config);
     });
 

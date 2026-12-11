@@ -66,10 +66,10 @@ describe('filterHookIdsFromCT', () => {
     expect(ids).toEqual([hookId]);
   });
 
-  it('reads events stored as a JSON string', () => {
+  it('reads events stored as a JSON list aligned by position', () => {
     const ids = filterHookIdsFromCT(postEvent, {
-      buildHookIds: hookId,
-      events: JSON.stringify({ [hookId]: { cts: 'post' } }),
+      buildHookIds: `another-hook-id,${hookId}`,
+      events: JSON.stringify([{ cts: 'page' }, { cts: 'post' }]),
     });
 
     expect(ids).toEqual([hookId]);

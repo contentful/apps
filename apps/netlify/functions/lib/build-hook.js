@@ -29,8 +29,9 @@ const filterHookIdsFromCT = ({ contentTypeId, isAsset }, parameters) => {
     return [];
   }
 
-  return parameters.buildHookIds.split(',').filter((hookId) => {
-    const hookEvents = events[hookId];
+  return parameters.buildHookIds.split(',').filter((hookId, position) => {
+    // Events are a list aligned by position; older installations keyed them by build hook id
+    const hookEvents = events[position] || events[hookId];
     if (!(hookEvents && (hookEvents.cts || hookEvents.assets))) {
       return false;
     }
