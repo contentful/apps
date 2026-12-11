@@ -9,6 +9,8 @@ const URL_REGEX =
 /** Matches relative paths: /path, ./path, ../path (not //). Preceded by start, whitespace, or punctuation so we don't match the path portion of an absolute URL. */
 const RELATIVE_PATH_REGEX = /(?:^|[\s(,"'])((?:\.\.?\/|\/(?!\/))[^\s"'<>)\]]+)/g;
 
+const NON_HTTP_SCHEME_REGEX = /^(?!https?:)[a-z][a-z\d+.\-]*:/i;
+
 export interface ExtractedUrl {
   url: string;
   fieldId: string;
@@ -61,6 +63,8 @@ function normalizeExtractedUrl(value: string): string {
   if (/^www\./i.test(trimmed)) {
     return `https://${trimmed}`;
   }
+
+  if (NON_HTTP_SCHEME_REGEX.test(trimmed)) return '';
 
   return trimmed;
 }
