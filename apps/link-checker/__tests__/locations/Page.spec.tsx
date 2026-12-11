@@ -101,6 +101,15 @@ describe('Page component', () => {
     await screen.findByText('https://example.invalid/not-found');
   });
 
+  it('disables scroll anchoring on the virtualized results container', async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find links' }));
+
+    const link = await screen.findByText('https://example.invalid/not-found');
+
+    expect(link.closest('table')?.parentElement?.style.overflowAnchor).toBe('none');
+  });
+
   it('does not implicitly allow the current domain when the allow list is configured', async () => {
     mockSdk.parameters.installation = {
       selectedContentTypeIds: ['article'],

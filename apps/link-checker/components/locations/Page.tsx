@@ -915,7 +915,9 @@ export default function Page() {
                 : 'No links match the current filters.'}
             </Note>
           ) : (
-            <Box ref={tableScrollRef} style={{ overflow: 'auto', maxHeight: '70vh' }}>
+            <Box
+              ref={tableScrollRef}
+              style={{ overflow: 'auto', maxHeight: '70vh', overflowAnchor: 'none' }}>
               <Table>
                 <Table.Head>
                   <Table.Row>
