@@ -102,6 +102,7 @@ export default function VariationsSection(props) {
           disableEdit={props.disableEdit}
           variation={item.variation}
           experimentResults={props.experimentResults}
+          experimentType={props.experiment.type}
           sys={item.sys}
           key={item.variation.key}
           onCreateVariation={props.onCreateVariation}
