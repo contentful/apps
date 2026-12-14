@@ -1,6 +1,7 @@
 import uniqBy from 'lodash.uniqby';
 
 import * as NetlifyClient from './netlify-client';
+import { NETLIFY_DELETE_BUILD_HOOKS_ACTION_ID } from '../constants';
 
 const NETLIFY_HOOK_EVENTS = ['deploy_building', 'deploy_created', 'deploy_failed'];
 
@@ -23,11 +24,11 @@ export async function install({ config, accessToken }) {
   return updatedConfig;
 }
 
-export async function update({ config, accessToken }) {
+export async function update({ config, accessToken, sdk }) {
   config = prepareConfig(config);
 
   // Remove existing hooks.
-  await removeExistingHooks({ config, accessToken });
+  await removeBuildHooks({ sdk, accessToken });
 
   // Remove references to removed hooks from configuration.
   const updatedConfig = {
@@ -79,22 +80,21 @@ function makeError(message) {
   return err;
 }
 
-async function removeExistingHooks({ config, accessToken }) {
-  const siteConfigs = config.sites || [];
-
-  // ...remove build hooks for it and...
-  const buildHookRemovalPromises = siteConfigs.map((siteConfig) => {
-    const { netlifySiteId, buildHookId } = siteConfig;
-    if (netlifySiteId && buildHookId) {
-      return NetlifyClient.deleteBuildHook(netlifySiteId, buildHookId, accessToken);
-    } else {
-      return Promise.resolve();
-    }
-  });
-
+// The build hook ids are a secret installation parameter, so they are removed by an app action
+async function removeBuildHooks({ sdk, accessToken }) {
   try {
-    await Promise.all(buildHookRemovalPromises);
+    const { response } = await sdk.cma.appActionCall.createWithResponse(
+      { appDefinitionId: sdk.ids.app, appActionId: NETLIFY_DELETE_BUILD_HOOKS_ACTION_ID },
+      { parameters: { accessToken } }
+    );
+
+    const { success, error } = JSON.parse(response.body);
+
+    if (!success) {
+      throw new Error(error);
+    }
   } catch (err) {
     // Failed removing some hooks. We can live with that.
+    sdk.notifier.error(`Failed to remove the previous Netlify build hooks: ${err.message}`);
   }
 }

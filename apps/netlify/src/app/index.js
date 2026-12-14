@@ -100,6 +100,7 @@ export default class NetlifyAppConfig extends React.Component {
       const config = await NetlifyIntegration[method]({
         config: this.state.config, // eslint-disable-line react/no-access-state-in-setstate
         accessToken: this.state.token, // eslint-disable-line react/no-access-state-in-setstate
+        sdk: this.props.sdk,
       });
 
       this.setState({ config });

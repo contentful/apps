@@ -71,6 +71,11 @@ describe('netlify-integration', () => {
 
   describe('update', () => {
     it('removes existing hooks and continues as in installation', async () => {
+      const createWithResponse = vi
+        .fn()
+        .mockResolvedValue({ response: { body: JSON.stringify({ success: true }) } });
+      const sdk = { ids: {}, cma: { appActionCall: { createWithResponse } } };
+
       await NetlifyIntegration.update({
         config: {
           sites: [
@@ -84,10 +89,10 @@ describe('netlify-integration', () => {
           ],
         },
         accessToken: 'token',
+        sdk,
       });
 
-      expect(NetlifyClient.deleteBuildHook).toHaveBeenCalledTimes(1);
-      expect(NetlifyClient.deleteBuildHook).toHaveBeenCalledWith('id1', 'build-hook-id-1', 'token');
+      expect(createWithResponse).toHaveBeenCalledTimes(1);
 
       // do the regular installation...
       expect(NetlifyClient.createBuildHook).toHaveBeenCalledTimes(2);

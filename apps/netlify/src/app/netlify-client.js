@@ -128,7 +128,3 @@ export function createBuildHook(siteId, accessToken) {
     title: 'Contentful integration',
   });
 }
-
-export function deleteBuildHook(siteId, hookId, accessToken) {
-  return request('DELETE', `/sites/${siteId}/build_hooks/${hookId}`, accessToken);
-}
