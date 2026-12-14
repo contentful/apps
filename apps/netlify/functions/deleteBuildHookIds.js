@@ -5,7 +5,7 @@ import { removeAllBuildHooks, validateParams } from './lib/build-hook';
  *
  * @param {Object} event - Contains the Netlify access token used to remove the hooks.
  * @param {Object} context - Provides the app installation parameters
- * @returns {Object} `{ success: true, removed, failed }`, or an exception when there is nothing to remove with
+ * @returns {Object} `{ success: true }`; hooks that Netlify fails to remove are ignored
  */
 export const handler = async (event, context) => {
   validateParams(context.appInstallationParameters);
@@ -16,10 +16,7 @@ export const handler = async (event, context) => {
     throw new Error('Missing Netlify access token');
   }
 
-  const { removed, failed } = await removeAllBuildHooks(
-    context.appInstallationParameters,
-    accessToken
-  );
+  await removeAllBuildHooks(context.appInstallationParameters, accessToken);
 
-  return { success: true, removed, failed };
+  return { success: true };
 };

@@ -58,15 +58,15 @@ describe('functions', () => {
         headers: { Authorization: 'Bearer token' },
       });
       expect(fetch).toHaveBeenCalledWith(deleteUrl('site-2', 'hook-2'), expect.anything());
-      expect(result).toEqual({ success: true, removed: 2, failed: 0 });
+      expect(result).toEqual({ success: true });
     });
 
-    it('counts the hooks Netlify could not remove', async () => {
+    it('ignores the hooks Netlify could not remove', async () => {
       fetch.mockResolvedValueOnce({ ok: false, status: 500 });
 
       const result = await deleteBuildHookIdsHandler({ body: { accessToken: 'token' } }, context);
 
-      expect(result).toEqual({ success: true, removed: 1, failed: 1 });
+      expect(result).toEqual({ success: true });
     });
 
     it('fails without an access token', async () => {
