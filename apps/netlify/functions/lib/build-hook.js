@@ -63,29 +63,30 @@ const deleteBuildHook = async (siteId, hookId, accessToken) => {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
-  // a hook that is already gone is what we are after
-  if (!res.ok && res.status !== 404) {
+  if (!res.ok) {
     throw new Error(`Netlify responded with status ${res.status} when removing a build hook`);
   }
 };
 
-// build hooks and site ids are ordered in the same way
 const removeAllBuildHooks = async (parameters, accessToken) => {
+  // build hooks are ordered in the same way as siteIds
   const siteIds = (parameters.siteIds || '').split(',');
 
-  const results = await Promise.allSettled(
-    parameters.buildHookIds.split(',').map((hookId, position) => {
-      if (!hookId || !siteIds[position]) {
-        return Promise.reject(new Error('Missing site for build hook'));
-      }
+  // ...remove build hooks for each site and...
+  const buildHookRemovalPromises = parameters.buildHookIds.split(',').map((buildHookId, i) => {
+    const netlifySiteId = siteIds[i];
+    if (netlifySiteId && buildHookId) {
+      return deleteBuildHook(netlifySiteId, buildHookId, accessToken);
+    } else {
+      return Promise.resolve();
+    }
+  });
 
-      return deleteBuildHook(siteIds[position], hookId, accessToken);
-    })
-  );
-
-  const failed = results.filter(({ status }) => status === 'rejected').length;
-
-  return { removed: results.length - failed, failed };
+  try {
+    await Promise.all(buildHookRemovalPromises);
+  } catch (err) {
+    // Failed removing some hooks. We can live with that.
+  }
 };
 
 const validateAppEvent = (body) => {
