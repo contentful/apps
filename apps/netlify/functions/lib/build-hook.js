@@ -1,4 +1,5 @@
 const BUILD_HOOKS_BASE_URL = 'https://api.netlify.com/build_hooks';
+const NETLIFY_API_BASE_URL = 'https://api.netlify.com/api/v1';
 const ASSET_TYPES = ['Asset', 'DeletedAsset'];
 const VALID_EVENT_TYPES = ['Entry', 'DeletedEntry', ...ASSET_TYPES];
 
@@ -56,6 +57,37 @@ const fireBuildHook = async (buildHookId) => {
   }
 };
 
+const deleteBuildHook = async (siteId, hookId, accessToken) => {
+  const res = await fetch(`${NETLIFY_API_BASE_URL}/sites/${siteId}/build_hooks/${hookId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  // a hook that is already gone is what we are after
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Netlify responded with status ${res.status} when removing a build hook`);
+  }
+};
+
+// build hooks and site ids are ordered in the same way
+const removeAllBuildHooks = async (parameters, accessToken) => {
+  const siteIds = (parameters.siteIds || '').split(',');
+
+  const results = await Promise.allSettled(
+    parameters.buildHookIds.split(',').map((hookId, position) => {
+      if (!hookId || !siteIds[position]) {
+        return Promise.reject(new Error('Missing site for build hook'));
+      }
+
+      return deleteBuildHook(siteIds[position], hookId, accessToken);
+    })
+  );
+
+  const failed = results.filter(({ status }) => status === 'rejected').length;
+
+  return { removed: results.length - failed, failed };
+};
+
 const validateAppEvent = (body) => {
   if (!VALID_EVENT_TYPES.includes(body?.sys?.type)) {
     throw new Error('Unsupported entity type');
@@ -72,6 +104,7 @@ export {
   validateParams,
   filterHookIdsFromCT,
   fireBuildHook,
+  removeAllBuildHooks,
   validateAppEvent,
   getEventDetails,
 };

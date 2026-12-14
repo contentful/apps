@@ -25,6 +25,19 @@
       "accepts": [
         "appaction.call"
       ]
+    },
+    {
+      "id": "deleteBuildHookIds",
+      "name": "Delete Netlify build hooks",
+      "description": "Removes the Netlify build hooks stored in the app installation.",
+      "path": "functions/deleteBuildHookIds.js",
+      "entryFile": "functions/deleteBuildHookIds.js",
+      "allowNetworks": [
+        "api.netlify.com"
+      ],
+      "accepts": [
+        "appaction.call"
+      ]
     }
   ],
   "actions": [
@@ -38,6 +51,21 @@
         {
           "id": "siteName",
           "name": "Site name",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "DeleteBuildHookIds",
+      "name": "Delete Netlify build hooks",
+      "type": "function-invocation",
+      "functionId": "deleteBuildHookIds",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "accessToken",
+          "name": "Netlify access token",
           "type": "Symbol",
           "required": true
         }
