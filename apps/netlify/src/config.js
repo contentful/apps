@@ -64,7 +64,7 @@ export function configToParameters(config) {
 
 export function parametersToConfig(parameters) {
   parameters = parameters || {};
-  const buildHookIds = readCsvParam(parameters.buildHookIds);
+  
   const names = readCsvParam(parameters.names);
   const siteIds = readCsvParam(parameters.siteIds);
   const siteNames = readCsvParam(parameters.siteNames);
@@ -73,16 +73,15 @@ export function parametersToConfig(parameters) {
   const events = parseEvents(parameters.events);
 
   return {
-    sites: buildHookIds.map((buildHookId, i) => {
-      // Events are a list aligned by position; older installations keyed them by build hook id
-      const siteEvents = events[i] || events[buildHookId];
+    sites: siteIds.map((siteId, i) => {
+      // Events are a list aligned by position
+      const siteEvents = events[i];
       const selectedContentTypes =
         siteEvents?.cts === '*' ? siteEvents.cts : readCsvParam(siteEvents?.cts);
 
       return {
-        buildHookId,
         name: names[i],
-        netlifySiteId: siteIds[i],
+        netlifySiteId: siteId,
         netlifySiteName: siteNames[i],
         netlifySiteUrl: siteUrls[i],
         selectedContentTypes,

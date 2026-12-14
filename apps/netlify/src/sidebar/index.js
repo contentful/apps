@@ -52,7 +52,7 @@ export default class NetlifySidebar extends React.Component {
       <>
         <Select onChange={this.selectSite}>
           {this.state.sites.map((site, idx) => (
-            <Select.Option key={site.buildHookId} value={`${idx}`}>
+            <Select.Option key={idx} value={`${idx}`}>
               {site.name}
             </Select.Option>
           ))}

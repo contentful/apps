@@ -53,6 +53,11 @@ const parameters = {
   ]),
 };
 
+// build hook ids are a secret parameter, so they are not read back
+const configWithoutHookIds = {
+  sites: config.sites.map(({ buildHookId, ...site }) => site),
+};
+
 describe('config', () => {
   describe('configToParameters', () => {
     it('translates internal config format to extension parameters', () => {
@@ -62,7 +67,7 @@ describe('config', () => {
 
   describe('parametersToConfig', () => {
     it('translates extension parameters to internal config format', () => {
-      expect(parametersToConfig(parameters)).toEqual(config);
+      expect(parametersToConfig(parameters)).toEqual(configWithoutHookIds);
     });
 
     it('trims whitespace, ignores empty', () => {
@@ -71,7 +76,7 @@ describe('config', () => {
           ...parameters,
           names: '    Site 1   ,,   Site 2,,,, Site 3',
         })
-      ).toEqual(config);
+      ).toEqual(configWithoutHookIds);
     });
 
     it('reads events keyed by position', () => {
@@ -84,20 +89,7 @@ describe('config', () => {
             2: { cts: '*', assets: true },
           }),
         })
-      ).toEqual(config);
-    });
-
-    it('reads events keyed by build hook id (older installations)', () => {
-      expect(
-        parametersToConfig({
-          ...parameters,
-          events: {
-            bh1: { assets: true },
-            bh2: { cts: 'type1,type2' },
-            bh3: { cts: '*', assets: true },
-          },
-        })
-      ).toEqual(config);
+      ).toEqual(configWithoutHookIds);
     });
 
     it('Returns empty selectedContentTypes when events key is missing', () => {
