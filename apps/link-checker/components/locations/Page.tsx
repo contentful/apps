@@ -18,9 +18,14 @@ import {
 } from '@contentful/f36-components';
 import { ExternalLinkIcon } from '@contentful/f36-icons';
 import { useSDK } from '@contentful/react-apps-toolkit';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import {
+  defaultRangeExtractor,
+  useVirtualizer,
+  type Range as VirtualRange,
+} from '@tanstack/react-virtual';
 import { normalizeDomainPattern, urlMatchesAnyDomainPattern } from '@/utils/domainPatterns';
 import { extractUrlsFromEntry, isRelativeUrl, type ExtractedUrl } from '@/utils/extractUrls';
+import { getSelectedRowRange, type SelectedRowRange } from '@/utils/selectedRows';
 import { type AppInstallationParameters } from './ConfigScreen';
 
 function deepEqual(a: unknown, b: unknown): boolean {
@@ -749,11 +754,50 @@ export default function Page() {
   };
 
   const tableScrollRef = useRef<HTMLDivElement>(null);
+  const resultsTableRef = useRef<HTMLTableElement>(null);
+  const [selectedRowRange, setSelectedRowRange] = useState<SelectedRowRange | null>(null);
+
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      setSelectedRowRange((previous) => {
+        const next = getSelectedRowRange(
+          document.getSelection(),
+          resultsTableRef.current,
+          filteredResults.length,
+          previous
+        );
+        const unchanged = next?.anchor === previous?.anchor && next?.focus === previous?.focus;
+        return unchanged ? previous : next;
+      });
+    };
+
+    handleSelectionChange();
+    document.addEventListener('selectionchange', handleSelectionChange);
+    return () => document.removeEventListener('selectionchange', handleSelectionChange);
+  }, [filteredResults.length]);
+
+  const rangeExtractor = useCallback(
+    (range: VirtualRange) => {
+      const indexes = new Set(defaultRangeExtractor(range));
+      if (selectedRowRange) {
+        const start = Math.min(selectedRowRange.anchor, selectedRowRange.focus);
+        const end = Math.min(
+          Math.max(selectedRowRange.anchor, selectedRowRange.focus),
+          range.count - 1
+        );
+        for (let index = start; index <= end; index += 1) indexes.add(index);
+      }
+      return [...indexes].sort((left, right) => left - right);
+    },
+    [selectedRowRange]
+  );
+
   const rowVirtualizer = useVirtualizer({
     count: filteredResults.length,
     getScrollElement: () => tableScrollRef.current,
     estimateSize: () => ESTIMATED_ROW_HEIGHT,
     overscan: 10,
+    rangeExtractor,
   });
   const virtualRows = rowVirtualizer.getVirtualItems();
   const topSpacerHeight = virtualRows[0]?.start ?? 0;
@@ -915,8 +959,10 @@ export default function Page() {
                 : 'No links match the current filters.'}
             </Note>
           ) : (
-            <Box ref={tableScrollRef} style={{ overflow: 'auto', maxHeight: '70vh' }}>
-              <Table>
+            <Box
+              ref={tableScrollRef}
+              style={{ overflow: 'auto', maxHeight: '70vh', overflowAnchor: 'none' }}>
+              <Table ref={resultsTableRef}>
                 <Table.Head>
                   <Table.Row>
                     <Table.Cell style={{ minWidth: '132px' }}>Status</Table.Cell>
@@ -936,12 +982,26 @@ export default function Page() {
                       />
                     </tr>
                   )}
-                  {virtualRows.map((virtualRow) => {
+                  {virtualRows.flatMap((virtualRow, position) => {
                     const result = filteredResults[virtualRow.index];
-                    if (!result) return null;
+                    if (!result) return [];
 
-                    return (
-                      <Table.Row key={result.id}>
+                    const gapHeight =
+                      position > 0 ? virtualRow.start - virtualRows[position - 1].end : 0;
+
+                    return [
+                      gapHeight > 0 && (
+                        <tr key={`gap-${result.id}`}>
+                          <td
+                            colSpan={6}
+                            style={{ height: `${gapHeight}px`, padding: 0, border: 'none' }}
+                          />
+                        </tr>
+                      ),
+                      <Table.Row
+                        key={result.id}
+                        ref={rowVirtualizer.measureElement}
+                        data-index={virtualRow.index}>
                         <Table.Cell
                           style={{ minWidth: '132px', maxWidth: '133px', overflowX: 'scroll' }}>
                           <StatusBadge result={result} />
@@ -979,8 +1039,8 @@ export default function Page() {
                         <Table.Cell style={{ minWidth: '120px', whiteSpace: 'nowrap' }}>
                           {result.locale}
                         </Table.Cell>
-                      </Table.Row>
-                    );
+                      </Table.Row>,
+                    ];
                   })}
                   {bottomSpacerHeight > 0 && (
                     <tr>
