@@ -9,5 +9,5 @@ export const NETLIFY_AUTH_POLL_INTERVAL = 1000;
 
 export const MAX_CONFIGS = 20;
 
-export const NETLIFY_BUILD_ACTION_ID = 'NetlifyBuild';
+export const NETLIFY_BUILD_ACTION_ID = '2fQy1xVEYyAL2uHkKRAKD';
 export const NETLIFY_DELETE_BUILD_HOOKS_ACTION_ID = 'DeleteBuildHookIds';
