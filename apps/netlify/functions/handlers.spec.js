@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handler as appEventHandler } from './appEventHandler';
 import { handler as buildHookHandler } from './handleNetlifyBuild';
+import { handler as deleteBuildHookIdsHandler } from './deleteBuildHookIds';
 
 const hookId = 'my-build-hook';
 const netlifyUrl = (id) => `https://api.netlify.com/build_hooks/${id}`;
@@ -39,6 +40,40 @@ describe('functions', () => {
       const result = buildHookHandler({ body: { siteName: 'my-site' } }, context);
 
       expect(result).rejects.toThrow('Netlify build hook responded with status 404');
+    });
+  });
+
+  describe('deleteBuildHookIds', () => {
+    const context = {
+      appInstallationParameters: { buildHookIds: 'hook-1,hook-2', siteIds: 'site-1,site-2' },
+    };
+    const deleteUrl = (siteId, id) =>
+      `https://api.netlify.com/api/v1/sites/${siteId}/build_hooks/${id}`;
+
+    it('removes each build hook from its site', async () => {
+      const result = await deleteBuildHookIdsHandler({ body: { accessToken: 'token' } }, context);
+
+      expect(fetch).toHaveBeenCalledWith(deleteUrl('site-1', 'hook-1'), {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer token' },
+      });
+      expect(fetch).toHaveBeenCalledWith(deleteUrl('site-2', 'hook-2'), expect.anything());
+      expect(result).toEqual({ success: true, removed: 2, failed: 0 });
+    });
+
+    it('counts the hooks Netlify could not remove', async () => {
+      fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+
+      const result = await deleteBuildHookIdsHandler({ body: { accessToken: 'token' } }, context);
+
+      expect(result).toEqual({ success: true, removed: 1, failed: 1 });
+    });
+
+    it('fails without an access token', async () => {
+      await expect(deleteBuildHookIdsHandler({ body: {} }, context)).rejects.toThrow(
+        'Missing Netlify access token'
+      );
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 
