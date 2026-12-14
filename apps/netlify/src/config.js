@@ -64,7 +64,7 @@ export function configToParameters(config) {
 
 export function parametersToConfig(parameters) {
   parameters = parameters || {};
-  
+
   const names = readCsvParam(parameters.names);
   const siteIds = readCsvParam(parameters.siteIds);
   const siteNames = readCsvParam(parameters.siteNames);
