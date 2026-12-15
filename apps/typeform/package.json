@@ -44,14 +44,19 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "rm -rf build && vite build && npm run build:functions",
     "test": "vitest --logHeapUsage --coverage",
     "test:ci": "vitest",
     "create-app-definition": "contentful-app-scripts create-app-definition",
     "upload": "contentful-app-scripts upload --bundle-dir ./build",
-    "upload-ci": "contentful-app-scripts upload --ci --bundle-dir ./build --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
     "upsert-actions": "contentful-app-scripts upsert-actions --ci --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
-    "build:functions": "contentful-app-scripts build-functions --ci"
+    "build:functions": "contentful-app-scripts build-functions --ci",
+    "upload:app-dev": "contentful-app-scripts upload --bundle-dir ./build --organization-id 6xdLsz6lCsk0yPOccSsDK7 --definition-id 2tw238ToHOjGSey4adTVy6 --token $CONTENTFUL_ACCESS_TOKEN",
+    "deploy:sync-dev": "aws s3 sync ./build ${STATIC_S3_BASE}/typeform-dev/dev && aws cloudfront create-invalidation --distribution-id $TYPEFORM_TEST_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
+    "deploy:dev": "npm run build && npm run upload:app-dev && npm run deploy:sync-dev",
+    "upload:app-prod": "contentful-app-scripts upload --ci --bundle-dir ./build --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_CMA_TOKEN",
+    "deploy:sync-prod": "aws s3 sync ./build ${STATIC_S3_BASE}/typeform && aws cloudfront create-invalidation --distribution-id $TYPEFORM_PROD_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
+    "deploy:prod": "npm run build && npm run upload:app-prod && npm run deploy:sync-prod",
+    "deploy": "npm run deploy:prod"
   },
   "eslintConfig": {
     "extends": "react-app"
