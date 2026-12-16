@@ -1,40 +1,23 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import React, { useState, useEffect } from 'react';
-import { TypeformOAuth } from './TypeformOAuth';
+import React, { useEffect } from 'react';
+import { useTypeformOAuth } from './useTypeformOAuth';
 import { AppExtensionSDK, ConfigAppSDK } from '@contentful/app-sdk';
 import { AppConfig } from '../AppConfig';
 import { styles } from '../AppConfig/styles';
 // @ts-ignore 2307
 import logo from '../AppConfig/config-screen-logo.svg';
-import { Paragraph, Heading, TextLink } from '@contentful/f36-components';
+import { Button, Paragraph, Heading, TextLink } from '@contentful/f36-components';
 
 interface Props {
   sdk: ConfigAppSDK;
 }
 
 export default function AuthWrapper({ sdk }: Props) {
-  const [connected, setConnected] = useState<boolean | null>(null);
+  const { connected, setConnected, checkStatus, executeOauth } = useTypeformOAuth(sdk);
 
   useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const actionCall = await sdk.cma.appActionCall.createWithResponse(
-          {
-            appDefinitionId: sdk.ids.app!,
-            appActionId: 'checkStatusAction',
-          },
-          { parameters: {} }
-        );
-
-        const { body } = JSON.parse(actionCall.response.body);
-        setConnected(body.connected);
-      } catch (_error) {
-        setConnected(false);
-      }
-    };
-
     checkStatus();
-  }, [sdk]);
+  }, [checkStatus]);
 
   useEffect(() => {
     // AppConfig marks the app as ready once it has loaded when connected
@@ -65,12 +48,9 @@ export default function AuthWrapper({ sdk }: Props) {
                     app allows you to reference your forms from Typeform without leaving Contentful.
                   </Paragraph>
                 </>
-                <TypeformOAuth
-                  buttonType="primary"
-                  sdk={sdk}
-                  isFullWidth
-                  onConnected={() => setConnected(true)}
-                />
+                <Button onClick={executeOauth} isFullWidth variant="primary">
+                  Sign in to Typeform
+                </Button>
               </div>
             </div>
             <div className={styles.icon}>

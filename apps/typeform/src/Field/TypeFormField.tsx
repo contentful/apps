@@ -1,8 +1,8 @@
 import React, { useEffect, useReducer } from 'react';
 import { FieldAppSDK, ConfigAppSDK } from '@contentful/app-sdk';
-import { Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
+import { Button, Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
 import { TypeFormResponse, FormOption, InstallationParameters } from '../typings';
-import { TypeformOAuth } from '../Auth/TypeformOAuth';
+import { useTypeformOAuth } from '../Auth/useTypeformOAuth';
 import { styles } from './styles';
 // @ts-ignore 2307
 import logo from './typeform-icon.svg';
@@ -15,7 +15,7 @@ interface Props {
 enum ACTION_TYPES {
   INIT = 'INIT',
   UPDATE_VALUE = 'UPDATE_VALUE',
-  SET_CONNECTED = 'SET_CONNECTED',
+  LOADING = 'LOADING',
   RESET = 'RESET',
   ERROR = 'ERROR',
 }
@@ -30,7 +30,6 @@ const initialState = {
     id: '',
   } as FormOption,
   hasStaleData: false,
-  connected: null as boolean | null,
   forms: [] as FormOption[],
   loading: true,
 };
@@ -59,7 +58,8 @@ const getSelectedForm = (value: string, forms: FormOption[]) => {
 export function TypeFormField({ sdk }: Props) {
   const { selectedWorkspaceId } = sdk.parameters.installation as InstallationParameters;
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { loading, forms, value, hasStaleData, selectedForm, error, connected } = state;
+  const { loading, forms, value, hasStaleData, selectedForm, error } = state;
+  const { connected, setConnected, checkStatus, executeOauth } = useTypeformOAuth(sdk);
 
   function reducer(
     state = initialState,
@@ -102,14 +102,8 @@ export function TypeFormField({ sdk }: Props) {
           selectedForm: initialState.selectedForm,
         };
       }
-      case ACTION_TYPES.SET_CONNECTED: {
-        const { connected } = action.payload;
-        return {
-          ...state,
-          loading: connected,
-          error: false,
-          connected,
-        };
+      case ACTION_TYPES.LOADING: {
+        return { ...state, loading: true, error: false };
       }
       case ACTION_TYPES.ERROR: {
         return { ...state, loading: false, error: true };
@@ -120,26 +114,10 @@ export function TypeFormField({ sdk }: Props) {
   }
 
   useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const actionCall = await sdk.cma.appActionCall.createWithResponse(
-          {
-            appDefinitionId: sdk.ids.app!,
-            appActionId: 'checkStatusAction',
-          },
-          { parameters: {} }
-        );
-
-        const { body } = JSON.parse(actionCall.response.body);
-        dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: body.connected === true } });
-      } catch (_error) {
-        dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: false } });
-      }
-    };
     checkStatus();
     // Start auto resizer to adjust field height
     sdk.window.startAutoResizer();
-  }, [sdk]);
+  }, [checkStatus, sdk.window]);
 
   useEffect(() => {
     if (!connected) {
@@ -147,6 +125,8 @@ export function TypeFormField({ sdk }: Props) {
     }
 
     const fetchForms = async () => {
+      dispatch({ type: ACTION_TYPES.LOADING });
+
       try {
         const actionCall = await sdk.cma.appActionCall.createWithResponse(
           {
@@ -161,7 +141,7 @@ export function TypeFormField({ sdk }: Props) {
         if (AUTH_ERROR_CODES.includes(status)) {
           // clear everything in case the connection is no longer valid
           dispatch({ type: ACTION_TYPES.RESET });
-          dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: false } });
+          setConnected(false);
         } else {
           const result = body as TypeFormResponse;
           const normalizedForms = normalizeFormResponse(result);
@@ -177,7 +157,7 @@ export function TypeFormField({ sdk }: Props) {
       }
     };
     fetchForms();
-  }, [connected, sdk, selectedWorkspaceId]);
+  }, [connected, sdk, selectedWorkspaceId, setConnected]);
 
   const onChange = (event: any) => {
     const value = event.currentTarget.value;
@@ -211,12 +191,9 @@ export function TypeFormField({ sdk }: Props) {
 
   if (!connected) {
     return (
-      <TypeformOAuth
-        aria-label="typeform-auth"
-        sdk={sdk}
-        isFullWidth={false}
-        onConnected={() => dispatch({ type: ACTION_TYPES.SET_CONNECTED, payload: { connected: true } })}
-      />
+      <Button aria-label="typeform-auth" onClick={executeOauth}>
+        Sign in to Typeform
+      </Button>
     );
   }
 
