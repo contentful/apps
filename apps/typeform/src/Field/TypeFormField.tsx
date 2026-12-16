@@ -2,7 +2,7 @@ import React, { useEffect, useReducer } from 'react';
 import { FieldAppSDK, ConfigAppSDK } from '@contentful/app-sdk';
 import { Button, Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
 import { TypeFormResponse, FormOption, InstallationParameters } from '../typings';
-import { useTypeformOAuth } from '../Auth/useTypeformOAuth';
+import { useTypeformOAuth } from '../hooks/useTypeformOAuth';
 import { styles } from './styles';
 // @ts-ignore 2307
 import logo from './typeform-icon.svg';

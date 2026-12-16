@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import React, { useEffect } from 'react';
-import { useTypeformOAuth } from './useTypeformOAuth';
-import { AppExtensionSDK, ConfigAppSDK } from '@contentful/app-sdk';
-import { AppConfig } from '../AppConfig';
-import { styles } from '../AppConfig/styles';
+import { useTypeformOAuth } from './hooks/useTypeformOAuth';
+import { ConfigAppSDK } from '@contentful/app-sdk';
+import { AppConfig } from './AppConfig';
+import { styles } from './AppConfig/styles';
 // @ts-ignore 2307
-import logo from '../AppConfig/config-screen-logo.svg';
+import logo from './AppConfig/config-screen-logo.svg';
 import { Button, Paragraph, Heading, TextLink } from '@contentful/f36-components';
 
 interface Props {
