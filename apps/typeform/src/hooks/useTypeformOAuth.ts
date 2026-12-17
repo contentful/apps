@@ -4,7 +4,7 @@ import { OAUTH_CALLBACK_ORIGINS, OAUTH_COMPLETE } from '../utils/oauthOrigins';
 
 type OAuthSDK = Pick<BaseAppSDK, 'cma' | 'ids' | 'notifier'>;
 
-const MAX_STATUS_ATTEMPTS = 3;
+const MAX_STATUS_ATTEMPTS = 5;
 const STATUS_RETRY_DELAY_MS = 500;
 
 export function useTypeformOAuth(sdk: OAuthSDK) {
