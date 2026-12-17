@@ -11,7 +11,7 @@ export interface ConfigurationParameters {
   skuTypes?: Record<string, Record<string, SkuType | undefined> | undefined>;
 }
 
-export type SkuType = 'product' | 'category';
+export type SkuType = 'product' | 'category' | 'variant';
 
 export type CommerceToolsProduct = Product & {
   additionalData?: {

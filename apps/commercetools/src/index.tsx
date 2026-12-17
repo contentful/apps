@@ -12,6 +12,8 @@ function makeCTA(fieldType: string, skuType?: string) {
   const isArray = fieldType === 'Array';
   if (skuType === 'category') {
     return `Select ${isArray ? 'categories' : 'a category'}`;
+  } else if (skuType === 'variant') {
+    return `Select ${isArray ? 'product variants' : 'a product variant'}`;
   } else {
     return `Select ${isArray ? 'products' : 'a product'}`;
   }
