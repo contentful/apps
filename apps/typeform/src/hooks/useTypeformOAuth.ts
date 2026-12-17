@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseAppSDK } from '@contentful/app-sdk';
-import { OAUTH_CALLBACK_ORIGINS } from '../utils/oauthOrigins';
+import { OAUTH_CALLBACK_ORIGINS, OAUTH_COMPLETE } from '../utils/oauthOrigins';
 
 type OAuthSDK = Pick<BaseAppSDK, 'cma' | 'ids' | 'notifier'>;
 
@@ -50,7 +50,7 @@ export function useTypeformOAuth(sdk: OAuthSDK) {
         console.error('There was an error authenticating. Please try again.');
         sdk.notifier.error('There was an error authenticating with Typeform. Please try again.');
         cleanup();
-      } else if (type === 'oauth:complete') {
+      } else if (type === OAUTH_COMPLETE) {
         try {
           const actionCall = await sdk.cma.appActionCall.createWithResponse(
             {

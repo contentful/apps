@@ -11,19 +11,16 @@ const oauthCallback = () => {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   const state = params.get('state');
+  const error = params.get('error');
 
-  if (code && state && window.opener) {
-    postOAuthResult(window.opener, code, state);
+  if ((code || error) && window.opener) {
+    postOAuthResult(window.opener, { code, state, error });
     // Close popup window.
     window.close();
   }
 };
 
-console.log(window.location.search);
-// OAuth callback handler - this runs when the OAuth popup redirects back to the app
-if (window.location.search.includes('code=') && window.location.search.includes('state=')) {
-  oauthCallback();
-}
+oauthCallback();
 
 init((sdk) => {
   if (sdk.location.is(locations.LOCATION_APP_CONFIG)) {
