@@ -4,25 +4,37 @@ import { OAUTH_CALLBACK_ORIGINS, OAUTH_COMPLETE } from '../utils/oauthOrigins';
 
 type OAuthSDK = Pick<BaseAppSDK, 'cma' | 'ids' | 'notifier'>;
 
+const MAX_STATUS_ATTEMPTS = 3;
+const STATUS_RETRY_DELAY_MS = 500;
+
 export function useTypeformOAuth(sdk: OAuthSDK) {
   const [connected, setConnected] = useState<boolean | null>(null);
   const popupRef = useRef<Window | null>(null);
   const messageHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
 
+  // A failed call (e.g. a function cold start) doesn't mean the account is disconnected, so
+  // retry before giving up. `connected` stays null until there is an answer.
   const checkStatus = useCallback(async () => {
-    try {
-      const actionCall = await sdk.cma.appActionCall.createWithResponse(
-        {
-          appDefinitionId: sdk.ids.app!,
-          appActionId: 'checkStatusAction',
-        },
-        { parameters: {} }
-      );
+    for (let attempt = 1; attempt <= MAX_STATUS_ATTEMPTS; attempt++) {
+      try {
+        const actionCall = await sdk.cma.appActionCall.createWithResponse(
+          {
+            appDefinitionId: sdk.ids.app!,
+            appActionId: 'checkStatusAction',
+          },
+          { parameters: {} }
+        );
 
-      const { body } = JSON.parse(actionCall.response.body);
-      setConnected(body.connected === true);
-    } catch (_error) {
-      setConnected(false);
+        const { body } = JSON.parse(actionCall.response.body);
+        setConnected(body.connected === true);
+        return;
+      } catch (_error) {
+        if (attempt === MAX_STATUS_ATTEMPTS) {
+          setConnected(false);
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, STATUS_RETRY_DELAY_MS * attempt));
+        }
+      }
     }
   }, [sdk]);
 

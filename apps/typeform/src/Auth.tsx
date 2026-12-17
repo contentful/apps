@@ -20,11 +20,16 @@ export default function AuthWrapper({ sdk }: Props) {
   }, [checkStatus]);
 
   useEffect(() => {
-    // AppConfig marks the app as ready once it has loaded when connected
-    if (!connected) {
+    // AppConfig marks the app as ready once it has loaded when connected. While the status is
+    // still unknown (null) the app is not ready, so Contentful keeps showing its own loader.
+    if (connected === false) {
       sdk.app.setReady();
     }
   }, [connected, sdk]);
+
+  if (connected === null) {
+    return null;
+  }
 
   if (connected) {
     return <AppConfig sdk={sdk} onDisconnected={() => setConnected(false)} />;
