@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseAppSDK } from '@contentful/app-sdk';
+import { OAUTH_CALLBACK_ORIGINS } from '../utils/oauthOrigins';
 
 type OAuthSDK = Pick<BaseAppSDK, 'cma' | 'ids' | 'notifier'>;
 
@@ -39,7 +40,7 @@ export function useTypeformOAuth(sdk: OAuthSDK) {
 
   const handleOAuthMessage = useCallback(
     async ({ data, source, origin }: MessageEvent) => {
-      if (source !== popupRef.current || origin !== window.location.origin) {
+      if (source !== popupRef.current || !OAUTH_CALLBACK_ORIGINS.includes(origin)) {
         return;
       }
 

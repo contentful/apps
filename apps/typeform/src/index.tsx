@@ -5,21 +5,16 @@ import Authentication from './Auth';
 import { TypeFormField } from './Field/TypeFormField';
 import { TypeformPreviewWidget } from './TypeFormWidget';
 import './index.scss';
+import { postOAuthResult } from './utils/oauthOrigins';
 
 const oauthCallback = () => {
   const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const state = params.get('state');
 
-  if (window.opener) {
-    console.log('Sending OAuth completion message to parent window');
-    window.opener.postMessage(
-      {
-        type: 'oauth:complete',
-        code: params.get('code'),
-        state: params.get('state'),
-      },
-      window.location.origin
-    );
-    // Close the popup window
+  if (code && state && window.opener) {
+    postOAuthResult(window.opener, code, state);
+    // Close popup window.
     window.close();
   }
 };

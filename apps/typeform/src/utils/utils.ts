@@ -6,7 +6,7 @@ import {
   EditorInterface,
   SelectedFields,
   TypeFormParameters,
-} from './typings';
+} from '../typings';
 
 export function isCompatibleField(field: Field): boolean {
   return field.type === 'Symbol';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppExtensionSDK, ConfigAppSDK } from '@contentful/app-sdk';
+import { ConfigAppSDK } from '@contentful/app-sdk';
 import get from 'lodash/get';
 import {
   Heading,
@@ -26,7 +26,7 @@ import {
   editorInterfacesToSelectedFields,
   selectedFieldsToTargetState,
   validateParameters,
-} from '../utils';
+} from '../utils/utils';
 import { styles } from './styles';
 
 // @ts-ignore 2307
