@@ -8,4 +8,8 @@ export const SKU_TYPES = [
     id: 'category',
     name: 'Category',
   },
+  {
+    id: 'variant',
+    name: 'Product variant',
+  },
 ];
