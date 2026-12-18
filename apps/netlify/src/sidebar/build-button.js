@@ -57,7 +57,8 @@ export default class NeflifySidebarBuildButton extends React.Component {
       return;
     }
 
-    sdk.notifier.success(`Failed to trigger the Netlify build: ${error.message}`);
+    sdk.notifier.success('Build triggered successfully');
+    this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
   };
 
   render() {
