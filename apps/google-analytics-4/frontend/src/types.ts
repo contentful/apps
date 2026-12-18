@@ -54,8 +54,8 @@ export interface ServiceAccountKeyId {
 }
 
 export interface Row {
-  dimensionValues: { value: string; oneValue: string }[];
-  metricValues: { value: string; oneValue: string }[];
+  dimensionValues: { value: string; oneValue?: string }[];
+  metricValues: { value: string; oneValue?: string }[];
 }
 
 export interface RunReportResponse {
@@ -95,12 +95,7 @@ export interface RunReportParamsType {
 }
 
 export type DateRangeType =
-  | 'lastDay'
-  | 'lastWeek'
-  | 'lastMonth'
-  | 'lastQuarter'
-  | 'lastYear'
-  | 'custom';
+  'lastDay' | 'lastWeek' | 'lastMonth' | 'lastQuarter' | 'lastYear' | 'custom';
 
 export type AnalyticsMetricType = 'screenPageViews' | 'activeUsers';
 

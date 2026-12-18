@@ -27,13 +27,13 @@ const ZRow = z.object({
   dimensionValues: z.array(
     z.object({
       value: z.string(),
-      oneValue: z.string(),
+      oneValue: z.string().optional(),
     })
   ),
   metricValues: z.array(
     z.object({
       value: z.string(),
-      oneValue: z.string(),
+      oneValue: z.string().optional(),
     })
   ),
 });
@@ -78,10 +78,17 @@ export const ERROR_TYPE_MAP = {
   noAccountsOrPropertiesFound: 'NoAccountsOrPropertiesFound',
   invalidProperty: 'InvalidProperty',
   invalidServiceAccount: 'InvalidServiceAccount',
+  // App function errors
+  notConnected: 'NotConnected',
+  propertyAccessDenied: 'PropertyAccessDenied',
   // Lambda errors
   invalidServiceAccountKey: 'InvalidServiceAccountKey',
   missingServiceAccountKeyFile: 'MissingServiceAccountKeyFile',
 };
+
+export const ZAuthorizeUrl = z.object({ authorizeUrl: z.string() });
+export const ZConnection = z.object({ connected: z.boolean() });
+export type Connection = z.infer<typeof ZConnection>;
 
 export const ZApiError = z.object({
   details: z.any(),
