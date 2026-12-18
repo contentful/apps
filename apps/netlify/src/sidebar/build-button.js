@@ -49,16 +49,28 @@ export default class NeflifySidebarBuildButton extends React.Component {
 
     const { buildHookId } = this.props.site;
     const buildHookUrl = `https://api.netlify.com/build_hooks/${buildHookId}`;
-    const res = await fetch(buildHookUrl, { method: 'POST' });
+    try {
+      const res = await fetch(buildHookUrl, { method: 'POST' });
 
-    if (!res.ok) {
-      this.setState(messageToState({ event: EVENT_BUILD_FAILED, error: "Build could not be triggered" }));
-      sdk.notifier.error("Failed to trigger the Netlify");
-      return;
+      if (!res.ok) {
+        this.setState(
+          messageToState({ event: EVENT_BUILD_FAILED, error: `Build could not be triggered` })
+        );
+        sdk.notifier.error('Failed to trigger the Netlify');
+        return;
+      }
+
+      sdk.notifier.success('Build triggered successfully');
+      this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
+    } catch (error) {
+      this.setState(
+        messageToState({
+          event: EVENT_BUILD_FAILED,
+          error: `Build could not be triggered: ${error.message}`,
+        })
+      );
+      sdk.notifier.error(`Failed to trigger the Netlify:  ${error.message}`);
     }
-
-    sdk.notifier.success('Build triggered successfully');
-    this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
   };
 
   render() {
