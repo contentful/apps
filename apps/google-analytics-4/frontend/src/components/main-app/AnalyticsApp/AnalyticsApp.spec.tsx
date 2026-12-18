@@ -2,8 +2,8 @@ import AnalyticsApp from './AnalyticsApp';
 import { render, screen } from '@testing-library/react';
 import { Api } from 'apis/api';
 import { mockSdk, mockCma, validServiceKeyId } from '../../../../test/mocks';
-import runReportResponseHasViews from '../../../../../lambda/public/sampleData/runReportResponseHasViews.json';
-import runReportResponseNoView from '../../../../../lambda/public/sampleData/runReportResponseNoViews.json';
+import runReportResponseHasViews from '../../../../test/fixtures/runReportResponseHasViews.json';
+import runReportResponseNoView from '../../../../test/fixtures/runReportResponseNoViews.json';
 import {
   ANALYTICS_DATA_LOAD_ERROR_MSG,
   EMPTY_DATA_MSG,
