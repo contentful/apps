@@ -4,7 +4,8 @@ import { ApiErrorType, ERROR_TYPE_MAP, isApiErrorType } from 'apis/apiTypes';
 import {
   INVALID_ARGUMENT_MSG,
   PERMISSION_DENIED_MSG,
-  INVALID_SERVICE_ACCOUNT,
+  NOT_CONNECTED_MSG,
+  PROPERTY_ACCESS_DENIED_MSG,
   ANALYTICS_DATA_LOAD_ERROR_MSG,
 } from 'components/main-app/constants/noteMessages';
 import { AppConfigPageHyperLink, SupportHyperLink } from './CommonErrorDisplays';
@@ -14,9 +15,7 @@ interface Props {
 }
 
 type HyperLinkErrorDisplays =
-  | 'supportHyperLink'
-  | 'appConfigPageHyperLink'
-  | 'invalidServiceAccount';
+  'supportHyperLink' | 'appConfigPageHyperLink' | 'notConnected' | 'propertyAccessDenied';
 
 const ErrorDisplay = (props: Props) => {
   const { error } = props;
@@ -25,7 +24,8 @@ const ErrorDisplay = (props: Props) => {
   const hyperLinkErrorDisplays = {
     supportHyperLink: <SupportHyperLink bodyMsg={ANALYTICS_DATA_LOAD_ERROR_MSG} />,
     appConfigPageHyperLink: <AppConfigPageHyperLink bodyMsg={INVALID_ARGUMENT_MSG} />,
-    invalidServiceAccount: <AppConfigPageHyperLink bodyMsg={INVALID_SERVICE_ACCOUNT} />,
+    notConnected: <AppConfigPageHyperLink bodyMsg={NOT_CONNECTED_MSG} />,
+    propertyAccessDenied: <AppConfigPageHyperLink bodyMsg={PROPERTY_ACCESS_DENIED_MSG} />,
   };
 
   useEffect(() => {
@@ -42,9 +42,11 @@ const ErrorDisplay = (props: Props) => {
         case ERROR_TYPE_MAP.failedFetch:
           setErrorBody('supportHyperLink');
           break;
-        case ERROR_TYPE_MAP.invalidServiceAccount:
-        case ERROR_TYPE_MAP.invalidServiceAccountKey:
-          setErrorBody('invalidServiceAccount');
+        case ERROR_TYPE_MAP.notConnected:
+          setErrorBody('notConnected');
+          break;
+        case ERROR_TYPE_MAP.propertyAccessDenied:
+          setErrorBody('propertyAccessDenied');
           break;
         default:
           hideRawError();

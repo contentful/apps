@@ -10,9 +10,6 @@ const mockSdk: any = {
     onConfigurationCompleted: vi.fn(),
   },
   cma: {
-    appSignedRequest: {
-      create: () => ({}),
-    },
     getSpace: () => ({
       getEnvironment: () => ({
         getContentTypes: () => ({
@@ -43,6 +40,7 @@ const mockSdk: any = {
   },
   notifier: {
     error: vi.fn(),
+    success: vi.fn(),
   },
   dialogs: {
     openCurrentApp: vi.fn(),

@@ -81,10 +81,10 @@ const MapAccountPropertyDropdown = (props: Props) => {
             </Select>
           </Stack>
           <Paragraph marginTop="spacingM" className={styles.helpText}>
-            If you don't see a property in the dropdown, make sure the Google service account
-            installed above has been given "viewer" access to it in Google Analytics. <em>Note:</em>{' '}
-            Only Google Analytics 4 properties are listed; Google "Universal Analytics" properties
-            are not supported. See{' '}
+            If you don't see a property in the dropdown, make sure the Google account connected
+            above has "viewer" access to it in Google Analytics. <em>Note:</em> Only Google
+            Analytics 4 properties are listed; Google "Universal Analytics" properties are not
+            supported. See{' '}
             <TextLink
               href="https://support.google.com/analytics/answer/10759417"
               target="_blank"

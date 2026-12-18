@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": 429,
+    "message": "Exhausted property tokens.",
+    "status": "RESOURCE_EXHAUSTED"
+  }
+}

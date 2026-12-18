@@ -1,12 +1,5 @@
 import { z } from 'zod';
 
-export type Headers = Record<string, string>;
-
-export const ZCredentials = z.object({
-  status: z.string(),
-});
-export type Credentials = z.infer<typeof ZCredentials>;
-
 const ZPropertySummary = z.object({
   property: z.string(),
   displayName: z.string(),
@@ -27,13 +20,13 @@ const ZRow = z.object({
   dimensionValues: z.array(
     z.object({
       value: z.string(),
-      oneValue: z.string(),
+      oneValue: z.string().optional(),
     })
   ),
   metricValues: z.array(
     z.object({
       value: z.string(),
-      oneValue: z.string(),
+      oneValue: z.string().optional(),
     })
   ),
 });
@@ -64,8 +57,7 @@ export const ZRunReportData = z.object({
 
 export type RunReportData = z.infer<typeof ZRunReportData>;
 
-// TODO: more comprehensive recognization of known failures (ie. Stale/bad account data, lambda unavailable, transient, non-transient errors, timeouts)
-// NOTE: This needs to be in sync with the lambda - ie copy and pasted
+// NOTE: Keep in sync with `functions/lib/errors.ts` (checked by `manifest.spec.ts`).
 export const ERROR_TYPE_MAP = {
   // Google errors
   unknown: 'Unknown',
@@ -77,11 +69,14 @@ export const ERROR_TYPE_MAP = {
   disabledDataApi: 'DisabledDataApi',
   noAccountsOrPropertiesFound: 'NoAccountsOrPropertiesFound',
   invalidProperty: 'InvalidProperty',
-  invalidServiceAccount: 'InvalidServiceAccount',
-  // Lambda errors
-  invalidServiceAccountKey: 'InvalidServiceAccountKey',
-  missingServiceAccountKeyFile: 'MissingServiceAccountKeyFile',
+  // App function errors
+  notConnected: 'NotConnected',
+  propertyAccessDenied: 'PropertyAccessDenied',
 };
+
+export const ZAuthorizeUrl = z.object({ authorizeUrl: z.string() });
+export const ZConnection = z.object({ connected: z.boolean() });
+export type Connection = z.infer<typeof ZConnection>;
 
 export const ZApiError = z.object({
   details: z.any(),

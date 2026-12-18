@@ -1,7 +1,6 @@
 import { IdsAPI } from '@contentful/app-sdk';
 
 export interface AppInstallationParameters {
-  serviceAccountKeyId: ServiceAccountKeyId;
   contentTypes?: ContentTypes;
   contentTypeRules?: ContentTypeRule[];
   propertyId: string;
@@ -20,42 +19,9 @@ export interface ContentfulContext extends Omit<IdsAPI, EntryScopedIds> {
   field?: string;
 }
 
-export interface ContentfulContextHeaders {
-  'X-Contentful-App'?: string;
-  'X-Contentful-ContentType'?: string;
-  'X-Contentful-Entry'?: string;
-  'X-Contentful-Environment'?: string;
-  'X-Contentful-EnvironmentAlias'?: string;
-  'X-Contentful-Field'?: string;
-  'X-Contentful-Location'?: string;
-  'X-Contentful-Organization'?: string;
-  'X-Contentful-Space'?: string;
-  'X-Contentful-User'?: string;
-}
-
-export interface ServiceAccountKey {
-  type: string;
-  project_id: string;
-  private_key_id: string;
-  private_key: string;
-  client_email: string;
-  client_id: string;
-  auth_uri: string;
-  token_uri: string;
-  auth_provider_x509_cert_url: string;
-  client_x509_cert_url: string;
-}
-
-export interface ServiceAccountKeyId {
-  id: string;
-  clientEmail: string;
-  projectId: string;
-  clientId: string;
-}
-
 export interface Row {
-  dimensionValues: { value: string; oneValue: string }[];
-  metricValues: { value: string; oneValue: string }[];
+  dimensionValues: { value: string; oneValue?: string }[];
+  metricValues: { value: string; oneValue?: string }[];
 }
 
 export interface RunReportResponse {
@@ -95,12 +61,7 @@ export interface RunReportParamsType {
 }
 
 export type DateRangeType =
-  | 'lastDay'
-  | 'lastWeek'
-  | 'lastMonth'
-  | 'lastQuarter'
-  | 'lastYear'
-  | 'custom';
+  'lastDay' | 'lastWeek' | 'lastMonth' | 'lastQuarter' | 'lastYear' | 'custom';
 
 export type AnalyticsMetricType = 'screenPageViews' | 'activeUsers';
 

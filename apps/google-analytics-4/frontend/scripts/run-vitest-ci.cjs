@@ -27,6 +27,16 @@ function collectSpecFiles(dir) {
   return files;
 }
 
+function collectFunctionSpecs() {
+  const functionsRoot = path.join(projectRoot, 'functions');
+  try {
+    return collectSpecFiles(functionsRoot).filter((file) => file.endsWith('.spec.ts'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
 function chunk(list, size) {
   const chunks = [];
 
@@ -64,6 +74,26 @@ for (const [index, batch] of batches.entries()) {
         CI: 'true',
         NODE_OPTIONS: '--max-old-space-size=4096',
       },
+      stdio: 'inherit',
+    }
+  );
+
+  if (result.status !== 0) {
+    process.exit(result.status || 1);
+  }
+}
+
+const functionSpecs = collectFunctionSpecs();
+
+if (functionSpecs.length > 0) {
+  console.log('\nRunning Vitest for functions (node environment)');
+
+  const result = spawnSync(
+    process.execPath,
+    [vitestEntrypoint, 'run', '--config', 'vitest.functions.config.ts'],
+    {
+      cwd: projectRoot,
+      env: { ...process.env, CI: 'true' },
       stdio: 'inherit',
     }
   );

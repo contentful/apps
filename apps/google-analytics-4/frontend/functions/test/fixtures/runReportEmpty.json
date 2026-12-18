@@ -1,0 +1,18 @@
+{
+  "dimensionHeaders": [
+    {
+      "name": "date"
+    }
+  ],
+  "metricHeaders": [
+    {
+      "name": "screenPageViews",
+      "type": "TYPE_INTEGER"
+    }
+  ],
+  "metadata": {
+    "currencyCode": "USD",
+    "timeZone": "Europe/Berlin"
+  },
+  "kind": "analyticsData#runReport"
+}

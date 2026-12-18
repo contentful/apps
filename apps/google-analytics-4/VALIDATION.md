@@ -46,19 +46,8 @@ Shared GA4 property used during development:
 - property id: `properties/531110338`
 - measurement id: `G-8YHK83TB7T`
 
-Shared service account metadata:
-
-- service account email: `contentful-ga4-reader@contentful-ga4-test.iam.gserviceaccount.com`
-- Google Cloud project: `contentful-ga4-test`
-
-Do not commit the raw service-account JSON into the repo or PR.
-
-For validation, use one of these options:
-
-- use your own GA4 service-account JSON that has `Viewer` access to the same property
-- get the shared JSON through a secure channel and paste it into the app config locally
-
-The JSON used during development is intentionally not stored in this repository because it contains a live private key.
+Connect with a Google account that has `Viewer` access to the property above.
+Do not commit tokens or client secrets into the repo or PR.
 
 ## Test Website
 
@@ -288,7 +277,7 @@ If you prefer to create the fixtures by hand instead of running the scripts, cre
 
 ### API Access
 
-1. Paste a GA4 service-account JSON that has access to the shared property.
+1. Connect with a Google account that has access to the shared property.
 2. Select:
    - `Contentful GA4 Test (531110338)`
 3. Save the config before validating the content-type rules.
@@ -445,27 +434,18 @@ Also validate:
 
 If you want to run the app locally instead of validating only through the hosted staging app:
 
-Frontend:
-
 ```bash
-cd /Users/zachary.yankiver/Documents/Marketplace\ Apps/apps/apps/google-analytics-4/frontend
+cd apps/google-analytics-4/frontend
 HOST=localhost npm start
-```
-
-Backend:
-
-```bash
-cd /Users/zachary.yankiver/Documents/Marketplace\ Apps/apps/apps/google-analytics-4/lambda
-docker compose up --build
 ```
 
 Expected local URLs:
 
 - app frontend: `http://localhost:3000`
-- backend: `http://localhost:8080/dev`
 - static test site: `http://localhost:4173`
 
-Note: If you use a local app definition, make sure its request-verification secret matches the local backend configuration.
+App functions run on Contentful, not locally.
+Upload a build and run `npm run upsert-actions` to test function changes.
 
 ## Reviewer Checklist
 
@@ -477,3 +457,29 @@ Note: If you use a local app definition, make sure its request-verification secr
 - Do `Total views` and `Unique views` both render correctly?
 - Do preset ranges and custom ranges work without layout glitches?
 - Does the footer summarize multi-rule entries clearly?
+
+## Google OAuth live staging checklist
+
+Run before merging the change that switches the app to App Functions and Google OAuth.
+
+| Prerequisite | Owner |
+|--------------|-------|
+| Staging org and sandbox app definition | Developer |
+| Google OAuth Web client, `analytics.readonly`, redirect = sandbox app URL | Developer |
+| Test GA4 property with Viewer access | Developer |
+| OAuth allowlist and provider config (`access_type=offline`, `prompt=consent`) | Platform |
+| Manual `upload` of the build and `npm run upsert-actions` | Developer |
+
+1. Fresh install: save with nothing set.
+2. Connect, consent, popup closes, status shows connected.
+3. Pick a property, assign content types, save.
+4. Sidebar charts render; gaps are zero-filled; unpadded custom ranges work.
+5. Reload; the connection persists.
+6. A report loads after the access token expires.
+7. A non-admin editor sees data.
+8. Disconnect shows the reconnect note; Connect again works.
+9. Deny consent: popup closes, still disconnected.
+10. A property without access shows the no-access note.
+11. An install that still has `serviceAccountKeyId` shows the reconnect note.
+12. In devtools, no `code` or `state` appears in Sentry or Segment requests.
+13. Revert drill: redeploy the previous frontend to the sandbox; a space saved after the switch still works.
