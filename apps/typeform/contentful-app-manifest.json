@@ -1,0 +1,134 @@
+{
+  "functions": [
+    {
+      "id": "handleForms",
+      "name": "Handle forms",
+      "description": "Lists the Typeform forms of a workspace.",
+      "path": "functions/handleForms.js",
+      "entryFile": "functions/handleForms.ts",
+      "allowNetworks": [
+        "https://api.typeform.com"
+      ],
+      "accepts": [
+        "appaction.call"
+      ]
+    },
+    {
+      "id": "handleWorkspaces",
+      "name": "Handle workspaces",
+      "description": "Lists the Typeform workspaces of the authenticated user.",
+      "path": "functions/handleWorkspaces.js",
+      "entryFile": "functions/handleWorkspaces.ts",
+      "allowNetworks": [
+        "https://api.typeform.com"
+      ],
+      "accepts": [
+        "appaction.call"
+      ]
+    },
+    {
+      "id": "initiateOauth",
+      "name": "Initiate OAuth",
+      "description": "Starts the Typeform OAuth flow and returns the authorization URL.",
+      "path": "functions/initiateOauth.js",
+      "entryFile": "functions/initiateOauth.ts",
+      "allowNetworks": [
+        "https://api.typeform.com",
+        "https://admin.typeform.com/"
+      ],
+      "accepts": [
+        "appaction.call"
+      ]
+    },
+    {
+      "id": "completeOauth",
+      "name": "Complete OAuth",
+      "description": "Exchanges the Typeform authorization code for an access token.",
+      "path": "functions/completeOauth.js",
+      "entryFile": "functions/completeOauth.ts",
+      "allowNetworks": [
+        "https://api.typeform.com",
+        "https://admin.typeform.com/"
+      ],
+      "accepts": [
+        "appaction.call"
+      ]
+    },
+    {
+      "id": "checkStatus",
+      "name": "Check status",
+      "description": "Checks whether the Typeform account is connected.",
+      "path": "functions/checkStatus.js",
+      "entryFile": "functions/checkStatus.ts",
+      "allowNetworks": [
+        "https://api.typeform.com",
+        "https://admin.typeform.com/"
+      ],
+      "accepts": [
+        "appaction.call"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "handleFormsAction",
+      "name": "Handle forms action",
+      "type": "function-invocation",
+      "functionId": "handleForms",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "workspaceId",
+          "name": "Workspace ID",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "handleWorkspacesAction",
+      "name": "Handle workspaces action",
+      "type": "function-invocation",
+      "functionId": "handleWorkspaces",
+      "category": "Custom",
+      "parameters": []
+    },
+    {
+      "id": "initiateOauthAction",
+      "name": "Initiate OAuth action",
+      "type": "function-invocation",
+      "functionId": "initiateOauth",
+      "category": "Custom",
+      "parameters": []
+    },
+    {
+      "id": "completeOauthAction",
+      "name": "Complete OAuth action",
+      "type": "function-invocation",
+      "functionId": "completeOauth",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "code",
+          "name": "Code",
+          "type": "Symbol",
+          "required": true
+        },
+        {
+          "id": "state",
+          "name": "State",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "checkStatusAction",
+      "name": "Check status action",
+      "type": "function-invocation",
+      "functionId": "checkStatus",
+      "category": "Custom",
+      "parameters": []
+    }
+  ]
+}

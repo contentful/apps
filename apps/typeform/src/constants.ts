@@ -1,0 +1,3 @@
+const SDK_WINDOW_HEIGHT = 450;
+
+export { SDK_WINDOW_HEIGHT };
