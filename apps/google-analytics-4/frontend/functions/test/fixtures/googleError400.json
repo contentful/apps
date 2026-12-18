@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": 400,
+    "message": "Field foo is not a valid dimension.",
+    "status": "INVALID_ARGUMENT"
+  }
+}

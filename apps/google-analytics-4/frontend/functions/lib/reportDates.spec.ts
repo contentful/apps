@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDateArray,
+  parseRequestDate,
+  toGoogleDate,
   buildDateFromGADateFormat,
   formatGADate,
   parseDate,
@@ -70,5 +72,44 @@ describe('supplementDates', () => {
   it('fills everything when there are no rows', () => {
     const dates = buildDateArray('2026-04-01', '2026-04-02');
     expect(supplementDates([], dates)).toEqual([row('20260401', '0'), row('20260402', '0')]);
+  });
+});
+
+describe('request dates', () => {
+  it('accepts unpadded and padded dates', () => {
+    expect(toGoogleDate('2026-4-6')).toBe('2026-04-06');
+    expect(toGoogleDate('2026-04-06')).toBe('2026-04-06');
+    expect(parseRequestDate('2026-1-5').toISOString()).toBe('2026-01-05T00:00:00.000Z');
+  });
+
+  it.each(['', 'today', '7daysAgo', '2026-13-01', '2026-02-30', '2026-4-6T00:00', '26-4-6'])(
+    'rejects %j',
+    (value) => {
+      expect(() => parseRequestDate(value)).toThrow();
+    }
+  );
+
+  it('builds a 365 day inclusive range', () => {
+    expect(buildDateArray('2025-4-7', '2026-4-6')).toHaveLength(365);
+  });
+
+  describe.each(['America/Los_Angeles', 'Pacific/Auckland', 'UTC'])('in time zone %s', (zone) => {
+    const original = process.env.TZ;
+    beforeEach(() => {
+      process.env.TZ = zone;
+    });
+    afterEach(() => {
+      if (original === undefined) delete process.env.TZ;
+      else process.env.TZ = original;
+    });
+
+    it('produces identical days for unpadded input', () => {
+      expect(buildDateArray('2026-3-7', '2026-3-10').map(parseDate)).toEqual([
+        '2026-03-07',
+        '2026-03-08',
+        '2026-03-09',
+        '2026-03-10',
+      ]);
+    });
   });
 });

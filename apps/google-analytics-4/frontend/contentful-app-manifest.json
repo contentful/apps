@@ -35,6 +35,24 @@
       "entryFile": "functions/disconnectOauth.ts",
       "allowNetworks": [],
       "accepts": ["appaction.call"]
+    },
+    {
+      "id": "listAccountSummariesFunction",
+      "name": "List account summaries function",
+      "description": "Lists GA4 accounts and properties the connected Google account can read.",
+      "path": "functions/listAccountSummaries.js",
+      "entryFile": "functions/listAccountSummaries.ts",
+      "allowNetworks": ["analyticsadmin.googleapis.com"],
+      "accepts": ["appaction.call"]
+    },
+    {
+      "id": "runReportFunction",
+      "name": "Run report function",
+      "description": "Runs a GA4 report for a page.",
+      "path": "functions/runReport.js",
+      "entryFile": "functions/runReport.ts",
+      "allowNetworks": ["analyticsdata.googleapis.com"],
+      "accepts": ["appaction.call"]
     }
   ],
   "actions": [
@@ -86,6 +104,73 @@
       "functionId": "disconnectOauthFunction",
       "category": "Custom",
       "parameters": []
+    },
+    {
+      "id": "listAccountSummariesAction",
+      "name": "List account summaries action",
+      "description": "Lists GA4 accounts and properties the connected Google account can read.",
+      "type": "function-invocation",
+      "functionId": "listAccountSummariesFunction",
+      "category": "Custom",
+      "parameters": []
+    },
+    {
+      "id": "runReportAction",
+      "name": "Run report action",
+      "description": "Runs a GA4 report for a page.",
+      "type": "function-invocation",
+      "functionId": "runReportFunction",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "propertyId",
+          "name": "Property ID",
+          "type": "Symbol",
+          "required": true
+        },
+        {
+          "id": "slug",
+          "name": "Slug",
+          "type": "Symbol",
+          "required": true
+        },
+        {
+          "id": "matchDimension",
+          "name": "Match dimension",
+          "type": "Symbol",
+          "required": false
+        },
+        {
+          "id": "matchType",
+          "name": "Match type",
+          "type": "Symbol",
+          "required": false
+        },
+        {
+          "id": "startDate",
+          "name": "Start date",
+          "type": "Symbol",
+          "required": false
+        },
+        {
+          "id": "endDate",
+          "name": "End date",
+          "type": "Symbol",
+          "required": false
+        },
+        {
+          "id": "dimensions",
+          "name": "Dimensions",
+          "type": "Symbol",
+          "required": false
+        },
+        {
+          "id": "metrics",
+          "name": "Metrics",
+          "type": "Symbol",
+          "required": false
+        }
+      ]
     }
   ]
 }
