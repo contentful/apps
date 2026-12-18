@@ -47,21 +47,11 @@ export default class NeflifySidebarBuildButton extends React.Component {
 
     this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED }) });
 
-    try {
-      const { response } = await sdk.cma.appActionCall.createWithResponse(
-        { appDefinitionId: sdk.ids.app, appActionId: NETLIFY_BUILD_ACTION_ID },
-        { parameters: { siteName: site.netlifySiteName } }
-      );
+    const { buildHookId } = this.props.site;
+    const buildHookUrl = `https://api.netlify.com/build_hooks/${buildHookId}`;
+    const res = await fetch(buildHookUrl, { method: 'POST' });
 
-      const { success, error } = JSON.parse(response.body);
-
-      if (!success) {
-        throw new Error(error);
-      }
-
-      // Without realtime updates nothing else will end the "busy" state.
-      this.setState({ busy: false, ok: true, info: undefined, status: 'Build website' });
-    } catch (error) {
+    if (!res.ok) {
       this.setState(messageToState({ event: EVENT_BUILD_FAILED, error: error.message }));
       sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
     }
