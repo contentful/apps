@@ -1,7 +1,4 @@
 const mockCma: any = {
-  appSignedRequest: {
-    create: () => ({}),
-  },
   getSpace: () => ({
     getEnvironment: () => ({
       getContentTypes: () => ({

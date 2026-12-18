@@ -1,12 +1,5 @@
 import { z } from 'zod';
 
-export type Headers = Record<string, string>;
-
-export const ZCredentials = z.object({
-  status: z.string(),
-});
-export type Credentials = z.infer<typeof ZCredentials>;
-
 const ZPropertySummary = z.object({
   property: z.string(),
   displayName: z.string(),
@@ -64,8 +57,7 @@ export const ZRunReportData = z.object({
 
 export type RunReportData = z.infer<typeof ZRunReportData>;
 
-// TODO: more comprehensive recognization of known failures (ie. Stale/bad account data, lambda unavailable, transient, non-transient errors, timeouts)
-// NOTE: This needs to be in sync with the lambda - ie copy and pasted
+// NOTE: Keep in sync with `functions/lib/errors.ts` (checked by `manifest.spec.ts`).
 export const ERROR_TYPE_MAP = {
   // Google errors
   unknown: 'Unknown',
@@ -77,13 +69,9 @@ export const ERROR_TYPE_MAP = {
   disabledDataApi: 'DisabledDataApi',
   noAccountsOrPropertiesFound: 'NoAccountsOrPropertiesFound',
   invalidProperty: 'InvalidProperty',
-  invalidServiceAccount: 'InvalidServiceAccount',
   // App function errors
   notConnected: 'NotConnected',
   propertyAccessDenied: 'PropertyAccessDenied',
-  // Lambda errors
-  invalidServiceAccountKey: 'InvalidServiceAccountKey',
-  missingServiceAccountKeyFile: 'MissingServiceAccountKeyFile',
 };
 
 export const ZAuthorizeUrl = z.object({ authorizeUrl: z.string() });

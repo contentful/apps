@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { mockSdk, mockCma, validServiceKeyId } from '../../../../test/mocks';
+import { mockSdk, mockCma } from '../../../../test/mocks';
 import GoogleAnalyticsConfigPage from 'components/config-screen/GoogleAnalyticsConfigPage/GoogleAnalyticsConfigPage';
 import { vi } from 'vitest';
 
@@ -54,9 +54,17 @@ describe('Google Analytics Page (not installed)', () => {
   });
 });
 
+// Shape an install had before the app used Google OAuth
+const legacyServiceAccountKeyId = {
+  id: 'KEY_ID',
+  clientId: 'CLIENT_ID',
+  clientEmail: 'reader@example.iam.gserviceaccount.com',
+  projectId: 'PROJECT_ID',
+};
+
 describe('Google Analytics Page (installed)', () => {
   const legacyParameters = {
-    serviceAccountKeyId: validServiceKeyId,
+    serviceAccountKeyId: legacyServiceAccountKeyId,
     propertyId: 'properties/1234',
     contentTypes: {
       course: { slugField: 'shortDescription', urlPrefix: 'about' },
@@ -105,7 +113,7 @@ describe('Google Analytics Page (installed)', () => {
 
     const result = await saveAppInstallation();
 
-    expect(result.parameters.serviceAccountKeyId).toEqual(validServiceKeyId);
+    expect(result.parameters.serviceAccountKeyId).toEqual(legacyServiceAccountKeyId);
     expect(result.parameters.propertyId).toBe('properties/1234');
   });
 });

@@ -1,4 +1,4 @@
-// Ported from `lambda/src/services/googleApiService.ts`.
+// Date helpers for report requests and zero-filling.
 import { ERROR_TYPE_MAP, FunctionError } from './errors';
 
 const ONE_WEEK = 7 * 24 * 60 * 60 * 1000;

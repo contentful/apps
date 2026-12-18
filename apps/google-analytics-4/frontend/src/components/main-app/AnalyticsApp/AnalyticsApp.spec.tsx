@@ -1,7 +1,7 @@
 import AnalyticsApp from './AnalyticsApp';
 import { render, screen } from '@testing-library/react';
 import { Api } from 'apis/api';
-import { mockSdk, mockCma, validServiceKeyId } from '../../../../test/mocks';
+import { mockSdk, mockCma } from '../../../../test/mocks';
 import runReportResponseHasViews from '../../../../test/fixtures/runReportResponseHasViews.json';
 import runReportResponseNoView from '../../../../test/fixtures/runReportResponseNoViews.json';
 import {
@@ -59,9 +59,7 @@ const renderAnalyticsApp = () =>
 describe('AnalyticsApp with correct content types configured', () => {
   beforeEach(() => {
     mockApi.mockReset();
-    mockSdk.app.getParameters.mockReturnValue({
-      serviceAccountKeyId: validServiceKeyId,
-    });
+    mockSdk.app.getParameters.mockReturnValue({});
     mockSdk.entry = {
       onSysChanged: vi.fn((handler) => {
         handler({ publishedAt: '2026-04-16T00:00:00.000Z' });
