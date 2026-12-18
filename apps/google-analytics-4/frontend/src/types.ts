@@ -1,7 +1,8 @@
 import { IdsAPI } from '@contentful/app-sdk';
 
 export interface AppInstallationParameters {
-  serviceAccountKeyId: ServiceAccountKeyId;
+  // Left over from the service account setup. Never read or written by the app.
+  serviceAccountKeyId?: ServiceAccountKeyId;
   contentTypes?: ContentTypes;
   contentTypeRules?: ContentTypeRule[];
   propertyId: string;

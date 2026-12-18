@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { rest } from 'msw';
 import { server } from '../../test/mocks/api/server';
 import { Api, ApiError } from './api';
-import { mockCma, validServiceKeyId } from '../../test/mocks';
+import { mockCma } from '../../test/mocks';
 import { mockAccountSummary } from '../../test/mocks/api/mockData';
 import { ContentfulContext } from 'types';
 import { fetchFromApi } from 'apis/fetchApi';
@@ -126,95 +126,7 @@ describe('fetchFromApi()', () => {
   });
 });
 
-// Note: mocked http responses are set up using msw in tests/mocks/api/handler
 describe('Api', () => {
-  describe('getServiceAccountKeyFile()', () => {
-    const contentfulContext = {
-      app: 'appDefinitionId',
-      contentType: 'contentType',
-      entry: 'entryId',
-      environment: 'environmentId',
-      field: 'fieldId',
-      location: 'app-config',
-      organization: 'organizationId',
-      space: 'spaceId',
-      user: 'userId',
-    };
-
-    it('calls fetchApi with the correct parameters', async () => {
-      const api = new Api(contentfulContext, mockCma, validServiceKeyId);
-      const mockResponse = { status: 'active' };
-      vi.spyOn(api, 'getServiceAccountKeyFile').mockResolvedValue(mockResponse);
-      const result = await api.getServiceAccountKeyFile();
-      expect(result).toEqual(expect.objectContaining(mockResponse));
-    });
-  });
-
-  describe('listAccountSummaries()', () => {
-    const contentfulContext: ContentfulContext = {
-      app: 'appDefinitionId',
-      contentType: 'contentType',
-      entry: 'entryId',
-      environment: 'environmentId',
-      environmentAlias: 'master',
-      field: 'fieldId',
-      location: 'app-config',
-      organization: 'organizationId',
-      space: 'spaceId',
-      user: 'userId',
-    };
-
-    it('returns a set of credentials', async () => {
-      const api = new Api(contentfulContext, mockCma, validServiceKeyId);
-      const mockResponse = [mockAccountSummary];
-      vi.spyOn(api, 'listAccountSummaries').mockResolvedValue(mockResponse);
-      const result = await api.listAccountSummaries();
-      expect(result).toEqual(expect.arrayContaining([expect.objectContaining(mockAccountSummary)]));
-    });
-  });
-
-  describe('runReports()', () => {
-    const contentfulContext: ContentfulContext = {
-      app: 'appDefinitionId',
-      contentType: 'contentType',
-      entry: 'entryId',
-      environment: 'environmentId',
-      environmentAlias: 'master',
-      field: 'fieldId',
-      location: 'app-config',
-      organization: 'organizationId',
-      space: 'spaceId',
-      user: 'userId',
-    };
-
-    it('returns a set of data from ga4', async () => {
-      const api = new Api(contentfulContext, mockCma, validServiceKeyId);
-      vi.spyOn(api, 'runReports').mockResolvedValue(runReportData);
-      const result = await api.runReports();
-      expect(result).toEqual(runReportData);
-    });
-
-    it('does not append undefined advanced matching params for standard requests', () => {
-      const api = new Api(contentfulContext, mockCma, validServiceKeyId);
-
-      const url = api.appendQueryParams(new URL('http://example.com/api/run_report'), {
-        propertyId: 'properties/531110338',
-        slug: '/en-us/home/',
-        matchDimension: undefined,
-        matchType: undefined,
-        startDate: '2026-04-01',
-        endDate: '2026-04-07',
-      });
-
-      expect(url.searchParams.get('propertyId')).toBe('properties/531110338');
-      expect(url.searchParams.get('slug')).toBe('/en-us/home/');
-      expect(url.searchParams.get('matchDimension')).toBeNull();
-      expect(url.searchParams.get('matchType')).toBeNull();
-    });
-  });
-});
-
-describe('Api app actions', () => {
   const contentfulContext: ContentfulContext = {
     app: 'appDefinitionId',
     contentType: 'contentType',
@@ -231,7 +143,7 @@ describe('Api app actions', () => {
   const makeApi = (impl: () => Promise<unknown>) => {
     const createWithResponse = vi.fn(impl);
     const cma = { appActionCall: { createWithResponse } } as unknown as typeof mockCma;
-    return { api: new Api(contentfulContext, cma, validServiceKeyId), createWithResponse };
+    return { api: new Api(contentfulContext, cma), createWithResponse };
   };
   const bodyOf = (body: string) => () => Promise.resolve({ response: { body } });
 
@@ -242,6 +154,48 @@ describe('Api app actions', () => {
     expect(createWithResponse).toHaveBeenCalledWith(
       { appDefinitionId: 'appDefinitionId', appActionId: 'completeOauthAction' },
       { parameters: { code: 'code', state: 'state' } }
+    );
+  });
+
+  it('unwraps the account summaries list', async () => {
+    const { api, createWithResponse } = makeApi(
+      bodyOf(JSON.stringify({ accountSummaries: [mockAccountSummary] }))
+    );
+
+    await expect(api.listAccountSummaries()).resolves.toEqual([mockAccountSummary]);
+    expect(createWithResponse).toHaveBeenCalledWith(
+      { appDefinitionId: 'appDefinitionId', appActionId: 'listAccountSummariesAction' },
+      { parameters: {} }
+    );
+  });
+
+  it('sends report parameters as strings and skips empty ones', async () => {
+    const { api, createWithResponse } = makeApi(bodyOf(JSON.stringify(runReportData)));
+
+    await expect(
+      api.runReports({
+        propertyId: 'properties/1',
+        slug: '/home/',
+        startDate: '2026-04-01',
+        endDate: '2026-04-07',
+        dimensions: ['date'],
+        metrics: ['screenPageViews', 'activeUsers'],
+        matchDimension: undefined,
+        matchType: undefined,
+      })
+    ).resolves.toEqual(runReportData);
+    expect(createWithResponse).toHaveBeenCalledWith(
+      { appDefinitionId: 'appDefinitionId', appActionId: 'runReportAction' },
+      {
+        parameters: {
+          propertyId: 'properties/1',
+          slug: '/home/',
+          startDate: '2026-04-01',
+          endDate: '2026-04-07',
+          dimensions: 'date',
+          metrics: 'screenPageViews,activeUsers',
+        },
+      }
     );
   });
 

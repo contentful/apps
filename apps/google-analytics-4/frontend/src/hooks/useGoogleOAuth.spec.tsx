@@ -1,5 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, type MockInstance } from 'vitest';
 import { useGoogleOAuth } from './useGoogleOAuth';
 
 type HookResult = ReturnType<typeof useGoogleOAuth>;
@@ -42,7 +42,7 @@ const sendMessage = (data: unknown, overrides: { origin?: string; source?: unkno
 
 describe('useGoogleOAuth', () => {
   let popup: ReturnType<typeof makePopup>;
-  let openSpy: ReturnType<typeof vi.spyOn>;
+  let openSpy: MockInstance<typeof window.open>;
 
   beforeEach(() => {
     popup = makePopup();

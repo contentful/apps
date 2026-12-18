@@ -1,35 +1,26 @@
 import AnalyticsApp from 'components/main-app/AnalyticsApp/AnalyticsApp';
 import { useSDK } from '@contentful/react-apps-toolkit';
 import { SidebarExtensionSDK } from '@contentful/app-sdk';
-import { useMemo } from 'react';
 import { Skeleton } from '@contentful/f36-components';
 import { AppInstallationParameters, CustomRangeDialogResult, StartEndDates } from 'types';
 import Note from 'components/common/Note/Note';
 import { getMissingParamsMsg } from 'components/main-app/constants/noteMessages';
 import { AppConfigPageHyperLink } from 'components/main-app/ErrorDisplay/CommonErrorDisplays';
 import { normalizeContentTypeRules } from 'helpers/contentTypeRules/contentTypeRules';
-import { Api } from 'apis/api';
-import { contentfulContext } from 'helpers/contentfulContext';
+import { useApi } from 'hooks/useApi';
 
 const Sidebar = () => {
   const sdk = useSDK<SidebarExtensionSDK>();
   const installationParameters = sdk.parameters.installation as
-    | AppInstallationParameters
-    | undefined;
+    AppInstallationParameters | undefined;
 
-  const { serviceAccountKeyId, propertyId, contentTypes, contentTypeRules } =
-    installationParameters || {};
+  const { propertyId, contentTypes, contentTypeRules } = installationParameters || {};
 
   const currentContentType = sdk.contentType.sys.id;
   const slugFieldRules = normalizeContentTypeRules(contentTypeRules, contentTypes).filter(
     (rule) => rule.contentTypeId === currentContentType
   );
-  const api = useMemo(
-    () => new Api(contentfulContext(sdk), sdk.cma, serviceAccountKeyId),
-    [sdk, serviceAccountKeyId]
-  );
-
-  const hasInstallationParams = serviceAccountKeyId && propertyId;
+  const api = useApi();
 
   const openCustomRangeDialog = async (
     startEndDates: StartEndDates
@@ -60,8 +51,8 @@ const Sidebar = () => {
     );
   }
 
-  if (!hasInstallationParams) {
-    const bodyMsg = getMissingParamsMsg(!serviceAccountKeyId, !propertyId);
+  if (!propertyId) {
+    const bodyMsg = getMissingParamsMsg();
     return <Note body={<AppConfigPageHyperLink bodyMsg={bodyMsg} />} variant="warning" />;
   }
 

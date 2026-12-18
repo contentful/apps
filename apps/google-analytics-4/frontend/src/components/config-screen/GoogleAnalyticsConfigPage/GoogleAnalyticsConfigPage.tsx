@@ -1,21 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppExtensionSDK, AppState, EditorInterface } from '@contentful/app-sdk';
 import { useSDK } from '@contentful/react-apps-toolkit';
-import { isEmpty } from 'lodash';
 import GoogleAnalyticsIcon from 'components/common/GoogleAnalyticsIcon';
 import { styles } from 'components/config-screen/GoogleAnalyticsConfigPage/GoogleAnalyticsConfigPage.styles';
 import Splitter from 'components/common/Splitter';
 import ApiAccessSection from 'components/config-screen/api-access/ApiAccessSection';
 import AboutSection from 'components/config-screen/header/AboutSection';
-import { AccountSummariesType, ServiceAccountKey } from 'types';
+import { AccountSummariesType } from 'types';
 import { Box } from '@contentful/f36-components';
 import AssignContentTypeSection from 'components/config-screen/assign-content-type/AssignContentTypeSection';
 import MapAccountPropertySection from 'components/config-screen/map-account-property/MapAccountPropertySection';
 import { KeyValueMap } from '@contentful/app-sdk/dist/types/entities';
 import { generateEditorInterfaceAssignments } from 'helpers/contentTypeHelpers/contentTypeHelpers';
-import fetchWithSignedRequest from 'helpers/signed-requests';
-import { config } from 'config';
-import { convertServiceAccountKeyToServiceAccountKeyId } from 'utils/serviceAccountKey';
 import HyperLink from 'components/common/HyperLink/HyperLink';
 import { ExternalLinkIcon } from '@contentful/f36-icons';
 import {
@@ -25,7 +21,6 @@ import {
 
 export default function GoogleAnalyticsConfigPage() {
   const [accountsSummaries, setAccountsSummaries] = useState<AccountSummariesType[]>([]);
-  const [isInEditMode, setIsInEditMode] = useState<boolean>(false);
   const [isAppInstalled, setIsAppInstalled] = useState<boolean>(false);
   const [parameters, setParameters] = useState<KeyValueMap>({});
   const [isValidAccountProperty, setIsValidAccountProperty] = useState<boolean>(true);
@@ -35,13 +30,11 @@ export default function GoogleAnalyticsConfigPage() {
   );
   const [originalParameters, setOriginalParameters] = useState<KeyValueMap>({});
   const [hasServiceCheckErrors, setHasServiceCheckErrors] = useState<boolean>(true);
-  const [validKeyFile, setValidKeyFile] = useState<ServiceAccountKey | undefined>();
   const [isSavingConfiguration, setIsSavingConfiguration] = useState<boolean>(false);
   const [showContentTypeValidation, setShowContentTypeValidation] = useState<boolean>(false);
   const [isApiAccessLoading, setIsApiAccessLoading] = useState(true);
 
   const sdk = useSDK<AppExtensionSDK>();
-  const cma = sdk.cma;
 
   const handleHasServiceCheckErrorsChange = (hasErrors: boolean) => {
     setHasServiceCheckErrors(hasErrors);
@@ -75,71 +68,23 @@ export default function GoogleAnalyticsConfigPage() {
     fetchEditorInterfaceFromSdk();
   }, [sdk]);
 
-  const postServiceKeyFileToBackend = useCallback(
-    async (validKeyFile: ServiceAccountKey) => {
-      const apiCredentialsUrl = new URL(`${config.backendApiUrl}/api/service_account_key_file`);
-      const encodedServiceAccountKeyId = window.btoa(
-        JSON.stringify(convertServiceAccountKeyToServiceAccountKeyId(validKeyFile))
-      );
-
-      const res = await fetchWithSignedRequest(
-        apiCredentialsUrl,
-        sdk.ids.app,
-        cma,
-        'PUT',
-        {
-          'X-Contentful-ServiceAccountKeyId': encodedServiceAccountKeyId,
-        },
-        validKeyFile
-      );
-
-      if (!res.ok) {
-        sdk.notifier.error(
-          'Error: Failed to store Google Service Account Key. Please try again. If the problem persists, please contact support.'
-        );
-        return false;
-      }
-
-      return true;
-    },
-    [cma, sdk.ids.app, sdk.notifier]
-  );
-
   const handleConfigure = useCallback(async () => {
     setIsSavingConfiguration(true);
     setShowContentTypeValidation(true);
 
-    // if no serviceAccountKeyId (most likely when user is saving on first install without providing a key)
-    if (isEmpty(parameters.serviceAccountKeyId)) {
-      sdk.notifier.error('A valid service account key file is required');
-      setIsSavingConfiguration(false);
-      return false;
-    }
-
-    // when a key has already been saved, page is in edit mode, and valid key file is undefined, make it clear to user they are saving an old config if not providing a new valid one
-    if (parameters.serviceAccountKeyId && isInEditMode && isEmpty(validKeyFile)) {
-      sdk.notifier.error(
-        'The original service account key will be saved unless a new valid service account key file is provided.'
-      );
-      setIsSavingConfiguration(false);
-      return false;
-    }
-
     // Property checks go here
-    if (!isValidAccountProperty && isAppInstalled && !isInEditMode) {
+    if (!isValidAccountProperty && isAppInstalled) {
       sdk.notifier.error('A valid property selection is required');
       setIsSavingConfiguration(false);
       return false;
     }
 
     // Content types checks go here
-    if (!isValidContentTypeAssignment && isAppInstalled && !isInEditMode) {
+    if (!isValidContentTypeAssignment && isAppInstalled) {
       sdk.notifier.error('Invalid content types assignment');
       setIsSavingConfiguration(false);
       return false;
     }
-
-    setIsInEditMode(false);
 
     let parametersToSave = parameters;
 
@@ -174,10 +119,8 @@ export default function GoogleAnalyticsConfigPage() {
       targetState: newAppState,
     };
   }, [
-    validKeyFile,
     isValidAccountProperty,
     isAppInstalled,
-    isInEditMode,
     isValidContentTypeAssignment,
     parameters,
     currentEditorInterface,
@@ -202,28 +145,13 @@ export default function GoogleAnalyticsConfigPage() {
     getIsAppInstalled();
   }, [sdk]);
 
-  const handleConfigurationCompleted = useCallback(async () => {
-    if (isEmpty(validKeyFile)) {
-      setIsSavingConfiguration(false);
-      return;
-    }
-
-    // Save valid google service account key file in backend
-    const keyFileSaved = await postServiceKeyFileToBackend(validKeyFile);
-    if (!keyFileSaved) {
-      sdk.notifier.error(
-        'Failed to save private key file. Please try again. Contact support if the problem persists.'
-      );
-    }
-
-    setIsAppInstalled(true);
-    setIsSavingConfiguration(false);
-  }, [postServiceKeyFileToBackend, sdk.notifier, validKeyFile]);
-
   // part 2 of transaction
   useEffect(() => {
-    sdk.app.onConfigurationCompleted(() => handleConfigurationCompleted());
-  }, [sdk, handleConfigurationCompleted]);
+    sdk.app.onConfigurationCompleted(() => {
+      setIsAppInstalled(true);
+      setIsSavingConfiguration(false);
+    });
+  }, [sdk]);
 
   /** isValid handlers for each Configuration component **/
   const handleIsValidAccountProperty = (isValid: boolean) => {
@@ -243,16 +171,8 @@ export default function GoogleAnalyticsConfigPage() {
     setIsApiAccessLoading(_isLoadingAdminApi);
   };
 
-  const handleInEditModeChange = (_isInEditMode: boolean) => {
-    setIsInEditMode(_isInEditMode);
-  };
-
   const showPropertyDropdownAndContentTypeSection = () => {
     return !hasServiceCheckErrors || parameters.propertyId;
-  };
-
-  const handleKeyFileUpdate = (_validKeyFile: ServiceAccountKey) => {
-    setValidKeyFile(_validKeyFile);
   };
 
   return (
@@ -264,13 +184,8 @@ export default function GoogleAnalyticsConfigPage() {
         <ApiAccessSection
           isAppInstalled={isAppInstalled}
           parameters={parameters}
-          mergeSdkParameters={mergeSdkParameters}
           onAccountSummariesChange={handleAccountSummariesChange}
-          isInEditMode={isInEditMode}
-          isSavingConfiguration={isSavingConfiguration}
-          onInEditModeChange={handleInEditModeChange}
           onHasServiceCheckErrorsChange={handleHasServiceCheckErrorsChange}
-          onKeyFileUpdate={handleKeyFileUpdate}
           onIsApiAccessLoading={handleIsApiAccessLoading}
         />
         {isAppInstalled && showPropertyDropdownAndContentTypeSection() && (
