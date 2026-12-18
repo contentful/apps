@@ -1,1 +1,91 @@
-{ "functions": [], "actions": [] }
+{
+  "functions": [
+    {
+      "id": "initiateOauthFunction",
+      "name": "Initiate OAuth function",
+      "description": "Starts the Google OAuth flow and returns the authorize URL.",
+      "path": "functions/initiateOauth.js",
+      "entryFile": "functions/initiateOauth.ts",
+      "allowNetworks": [],
+      "accepts": ["appaction.call"]
+    },
+    {
+      "id": "completeOauthFunction",
+      "name": "Complete OAuth function",
+      "description": "Exchanges the authorization code for tokens.",
+      "path": "functions/completeOauth.js",
+      "entryFile": "functions/completeOauth.ts",
+      "allowNetworks": [],
+      "accepts": ["appaction.call"]
+    },
+    {
+      "id": "checkOauthStatusFunction",
+      "name": "Check OAuth status function",
+      "description": "Reports whether a Google connection exists.",
+      "path": "functions/checkOauthStatus.js",
+      "entryFile": "functions/checkOauthStatus.ts",
+      "allowNetworks": [],
+      "accepts": ["appaction.call"]
+    },
+    {
+      "id": "disconnectOauthFunction",
+      "name": "Disconnect OAuth function",
+      "description": "Revokes the Google connection.",
+      "path": "functions/disconnectOauth.js",
+      "entryFile": "functions/disconnectOauth.ts",
+      "allowNetworks": [],
+      "accepts": ["appaction.call"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "initiateOauthAction",
+      "name": "Initiate OAuth action",
+      "description": "Starts the Google OAuth flow and returns the authorize URL.",
+      "type": "function-invocation",
+      "functionId": "initiateOauthFunction",
+      "category": "Custom",
+      "parameters": []
+    },
+    {
+      "id": "completeOauthAction",
+      "name": "Complete OAuth action",
+      "description": "Exchanges the authorization code for tokens.",
+      "type": "function-invocation",
+      "functionId": "completeOauthFunction",
+      "category": "Custom",
+      "parameters": [
+        {
+          "id": "code",
+          "name": "Code",
+          "type": "Symbol",
+          "required": true
+        },
+        {
+          "id": "state",
+          "name": "State",
+          "type": "Symbol",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "checkOauthStatusAction",
+      "name": "Check OAuth status action",
+      "description": "Reports whether a Google connection exists.",
+      "type": "function-invocation",
+      "functionId": "checkOauthStatusFunction",
+      "category": "Custom",
+      "parameters": []
+    },
+    {
+      "id": "disconnectOauthAction",
+      "name": "Disconnect OAuth action",
+      "description": "Revokes the Google connection.",
+      "type": "function-invocation",
+      "functionId": "disconnectOauthFunction",
+      "category": "Custom",
+      "parameters": []
+    }
+  ]
+}
