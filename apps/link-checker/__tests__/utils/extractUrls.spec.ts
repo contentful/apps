@@ -178,6 +178,36 @@ describe('extractUrlsFromEntry', () => {
     expect(extractUrlsFromEntry(entry)).toEqual([]);
   });
 
+  it('ignores non-http schemes such as mailto: and tel:', () => {
+    const entry = {
+      fields: {
+        body: {
+          id: 'body',
+          name: 'Body',
+          type: 'Text',
+          locales: ['en-US'],
+          getValue: () =>
+            'Mail mailto:hello@colorful.com, call tel:12345678 or visit https://contentful.com',
+        },
+        content: {
+          id: 'content',
+          name: 'Content',
+          type: 'RichText',
+          locales: ['en-US'],
+          getValue: () => ({
+            nodeType: 'document',
+            content: [
+              { nodeType: 'hyperlink', data: { uri: 'mailto:hello@colorful.com' }, content: [] },
+              { nodeType: 'hyperlink', data: { uri: 'tel:+15555550100' }, content: [] },
+            ],
+          }),
+        },
+      },
+    };
+
+    expect(extractUrlsFromEntry(entry).map((r) => r.url)).toEqual(['https://contentful.com']);
+  });
+
   it('includes Rich Text hyperlink URIs', () => {
     const entry = {
       fields: {

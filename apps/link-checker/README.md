@@ -5,6 +5,7 @@ A [Contentful app](https://www.contentful.com/developers/docs/extensibility/app-
 ## What this app does
 
 - **URL extraction**: Reads `sdk.entry.fields` and, for each **Symbol** and **Text** field, gets the value per locale and extracts URLs with a standard URL regex. `www.` links are normalized to `https://...` before checking so they are handled as external web URLs rather than relative paths.
+- **http/https only**: The app checks only `http://` and `https://` links, plus relative paths resolved against the base URL. Links with any other scheme, such as `mailto:`, `tel:`, or `ftp:`, are deliberately excluded. They are not checked and do not appear in the results.
 - **Link checking**: Runs **only** via a Contentful **App Function** (Premium/Partners), invoked as an **App Action**. There is no CORS proxy and no browser `fetch` fallback—checking is server-side only to avoid CORS and to comply with static-app hosting.
 - **Allow List**: Optional installation parameter **“Allow list”** (comma-separated hostnames). When configured, any resolved URL whose hostname does not exactly match or fall under one of those hostnames is flagged as invalid before Link Checker makes a request.
 - **Deny List**: Optional installation parameter **“Deny list”** (comma-separated hostnames). Any extracted URL whose hostname exactly matches or falls under one of these is marked invalid / on the deny list (no HTTP check).
