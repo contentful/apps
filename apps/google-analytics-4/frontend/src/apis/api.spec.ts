@@ -6,7 +6,7 @@ import { mockCma, validServiceKeyId } from '../../test/mocks';
 import { mockAccountSummary } from '../../test/mocks/api/mockData';
 import { ContentfulContext } from 'types';
 import { fetchFromApi } from 'apis/fetchApi';
-import { runReportData } from '../../../lambda/public/sampleData/MockData';
+import { runReportData } from '../../test/fixtures/MockData';
 
 import { expect, vi } from 'vitest';
 
