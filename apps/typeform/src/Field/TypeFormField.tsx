@@ -2,7 +2,7 @@ import React, { useEffect, useReducer } from 'react';
 import { FieldAppSDK, ConfigAppSDK } from '@contentful/app-sdk';
 import { Button, Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
 import { TypeFormResponse, FormOption, InstallationParameters } from '../typings';
-import { useTypeformOAuth } from '../hooks/useTypeformOAuth';
+import { AuthState, useTypeformOAuth } from '../hooks/useTypeformOAuth';
 import { styles } from './styles';
 // @ts-ignore 2307
 import logo from './typeform-icon.svg';
@@ -59,7 +59,7 @@ export function TypeFormField({ sdk }: Props) {
   const { selectedWorkspaceId } = sdk.parameters.installation as InstallationParameters;
   const [state, dispatch] = useReducer(reducer, initialState);
   const { loading, forms, value, hasStaleData, selectedForm, error } = state;
-  const { connected, setConnected, checkStatus, executeOauth } = useTypeformOAuth(sdk);
+  const { authState, setAuthState, checkStatus, executeOauth } = useTypeformOAuth(sdk);
 
   function reducer(
     state = initialState,
@@ -120,7 +120,7 @@ export function TypeFormField({ sdk }: Props) {
   }, [checkStatus, sdk.window]);
 
   useEffect(() => {
-    if (!connected) {
+    if (authState !== AuthState.Connected) {
       return;
     }
 
@@ -141,7 +141,7 @@ export function TypeFormField({ sdk }: Props) {
         if (AUTH_ERROR_CODES.includes(status)) {
           // clear everything in case the connection is no longer valid
           dispatch({ type: ACTION_TYPES.RESET });
-          setConnected(false);
+          setAuthState(AuthState.Disconnected);
         } else {
           const result = body as TypeFormResponse;
           const normalizedForms = normalizeFormResponse(result);
@@ -157,7 +157,7 @@ export function TypeFormField({ sdk }: Props) {
       }
     };
     fetchForms();
-  }, [connected, sdk, selectedWorkspaceId, setConnected]);
+  }, [authState, sdk, selectedWorkspaceId, setAuthState]);
 
   const onChange = (event: any) => {
     const value = event.currentTarget.value;
@@ -185,11 +185,11 @@ export function TypeFormField({ sdk }: Props) {
     }));
   };
 
-  if (connected === null) {
+  if (authState === AuthState.Checking) {
     return null;
   }
 
-  if (!connected) {
+  if (authState === AuthState.Disconnected) {
     return (
       <Button aria-label="typeform-auth" onClick={executeOauth}>
         Sign in to Typeform

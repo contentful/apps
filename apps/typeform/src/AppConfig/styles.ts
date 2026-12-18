@@ -14,6 +14,12 @@ export const styles = {
     boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.1)',
     borderRadius: '2px',
   }),
+  spinnerContainer: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '65vh',
+  }),
   background: (color: string) =>
     css({
       display: 'block',

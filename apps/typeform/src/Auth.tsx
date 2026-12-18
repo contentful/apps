@@ -1,38 +1,40 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import React, { useEffect } from 'react';
-import { useTypeformOAuth } from './hooks/useTypeformOAuth';
+import { AuthState, useTypeformOAuth } from './hooks/useTypeformOAuth';
 import { ConfigAppSDK } from '@contentful/app-sdk';
 import { AppConfig } from './AppConfig';
 import { styles } from './AppConfig/styles';
 // @ts-ignore 2307
 import logo from './AppConfig/config-screen-logo.svg';
-import { Button, Paragraph, Heading, TextLink } from '@contentful/f36-components';
+import { Button, Heading, Paragraph, Spinner, TextLink } from '@contentful/f36-components';
 
 interface Props {
   sdk: ConfigAppSDK;
 }
 
 export default function AuthWrapper({ sdk }: Props) {
-  const { connected, setConnected, checkStatus, executeOauth } = useTypeformOAuth(sdk);
+  const { authState, setAuthState, checkStatus, executeOauth } = useTypeformOAuth(sdk);
 
   useEffect(() => {
     checkStatus();
   }, [checkStatus]);
 
   useEffect(() => {
-    // AppConfig marks the app as ready once it has loaded when connected. While the status is
-    // still unknown (null) the app is not ready.
-    if (connected === false) {
+    // AppConfig marks the app as ready once it has loaded when connected, so only the
+    // checking and disconnected screens are marked here.
+    if (authState !== AuthState.Connected) {
       sdk.app.setReady();
     }
-  }, [connected, sdk]);
+  }, [authState, sdk]);
 
-  if (connected === null) {
-    return null;
-  }
-
-  if (connected) {
-    return <AppConfig sdk={sdk} onDisconnected={() => setConnected(false)} />;
+  if (authState === AuthState.Connected) {
+    return <AppConfig sdk={sdk} onDisconnected={() => setAuthState(AuthState.Disconnected)} />;
+  } else if (authState === AuthState.Checking) {
+    return (
+      <div className={styles.spinnerContainer}>
+        <Spinner size="large" />
+      </div>
+    );
   } else {
     return (
       <div>

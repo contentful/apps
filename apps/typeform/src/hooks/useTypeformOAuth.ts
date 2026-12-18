@@ -4,16 +4,22 @@ import { OAUTH_CALLBACK_ORIGINS, OAUTH_COMPLETE } from '../utils/oauthOrigins';
 
 type OAuthSDK = Pick<BaseAppSDK, 'cma' | 'ids' | 'notifier'>;
 
+export enum AuthState {
+  Checking = 'checking',
+  Connected = 'connected',
+  Disconnected = 'disconnected',
+}
+
 const MAX_STATUS_ATTEMPTS = 5;
 const STATUS_RETRY_DELAY_MS = 500;
 
 export function useTypeformOAuth(sdk: OAuthSDK) {
-  const [connected, setConnected] = useState<boolean | null>(null);
+  const [authState, setAuthState] = useState(AuthState.Checking);
   const popupRef = useRef<Window | null>(null);
   const messageHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
 
   // A failed call (e.g. a function cold start) doesn't mean the account is disconnected, so
-  // retry before giving up. `connected` stays null until there is an answer.
+  // retry before giving up. `authState` stays Checking until there is an answer.
   const checkStatus = useCallback(async () => {
     for (let attempt = 1; attempt <= MAX_STATUS_ATTEMPTS; attempt++) {
       try {
@@ -26,11 +32,16 @@ export function useTypeformOAuth(sdk: OAuthSDK) {
         );
 
         const { body } = JSON.parse(actionCall.response.body);
-        setConnected(body.connected === true);
+        setAuthState(body.connected === true ? AuthState.Connected : AuthState.Disconnected);
         return;
-      } catch (_error) {
+      } catch (error) {
+        console.error(
+          `Failed to check the Typeform connection status (attempt ${attempt}/${MAX_STATUS_ATTEMPTS}):`,
+          error
+        );
+
         if (attempt === MAX_STATUS_ATTEMPTS) {
-          setConnected(false);
+          setAuthState(AuthState.Disconnected);
         } else {
           await new Promise((resolve) => setTimeout(resolve, STATUS_RETRY_DELAY_MS * attempt));
         }
@@ -78,7 +89,7 @@ export function useTypeformOAuth(sdk: OAuthSDK) {
             throw new Error(body.message);
           }
 
-          setConnected(true);
+          setAuthState(AuthState.Connected);
         } catch (e) {
           console.error('Failed to complete the OAuth flow:', e);
           sdk.notifier.error('There was an error authenticating with Typeform. Please try again.');
@@ -128,5 +139,5 @@ export function useTypeformOAuth(sdk: OAuthSDK) {
     }
   };
 
-  return { connected, setConnected, checkStatus, executeOauth };
+  return { authState, setAuthState, checkStatus, executeOauth };
 }
