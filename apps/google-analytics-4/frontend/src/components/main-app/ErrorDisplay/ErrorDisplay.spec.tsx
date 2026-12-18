@@ -5,7 +5,9 @@ import {
   ANALYTICS_DATA_LOAD_ERROR_MSG,
   INVALID_ARGUMENT_MSG,
   INVALID_SERVICE_ACCOUNT,
+  NOT_CONNECTED_MSG,
   PERMISSION_DENIED_MSG,
+  PROPERTY_ACCESS_DENIED_MSG,
 } from '../constants/noteMessages';
 import { ApiError } from 'apis/api';
 
@@ -127,6 +129,19 @@ describe('ErrorDisplay', () => {
 
     expect(warningMsg).toBeVisible();
     expect(hyperLink).toBeVisible();
+  });
+
+  it.each([
+    ['NotConnected', NOT_CONNECTED_MSG],
+    ['PropertyAccessDenied', PROPERTY_ACCESS_DENIED_MSG],
+  ])('mounts with the config page link for %s', async (errorType, message) => {
+    const HYPER_LINK_COPY = 'app configuration page.';
+    render(
+      <ErrorDisplay error={new ApiError({ details: '', message: '', status: 401, errorType })} />
+    );
+
+    expect(await findByText(message.replace(HYPER_LINK_COPY, '').trim())).toBeVisible();
+    expect(getByTestId('cf-ui-text-link')).toBeVisible();
   });
 
   it('shows a user-facing support message for unhandled API errors', async () => {
