@@ -6,7 +6,7 @@
   },
   "private": true,
   "dependencies": {
-    "@contentful/app-sdk": "4.23.0",
+    "@contentful/app-sdk": "4.29.6",
     "@contentful/f36-components": "4.67.0",
     "@contentful/f36-tokens": "4.0.5",
     "@contentful/react-apps-toolkit": "1.2.16",
@@ -17,7 +17,7 @@
     "@types/lodash": "4.17.7",
     "@types/react-chartjs-2": "^2.5.7",
     "chart.js": "^4.2.1",
-    "contentful-management": "10.31.4",
+    "contentful-management": "10.46.4",
     "emotion": "10.0.27",
     "lodash": "4.18.1",
     "react": "17.0.2",
