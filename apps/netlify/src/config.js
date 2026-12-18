@@ -70,6 +70,7 @@ export function parametersToConfig(parameters) {
   const events = parameters.events || {};
 
   return {
+    netlifyHookIds: readCsvParam(parameters.notificationHookIds),
     sites: buildHookIds.map((buildHookId, i) => {
       const selectedContentTypes =
         events[buildHookId]?.cts === '*'
