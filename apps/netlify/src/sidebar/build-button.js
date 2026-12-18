@@ -43,7 +43,7 @@ export default class NeflifySidebarBuildButton extends React.Component {
   }
 
   build = async () => {
-    const { sdk, site } = this.props;
+    const { sdk } = this.props;
 
     this.setState({ ...messageToState({ event: EVENT_BUILD_STARTED }) });
 
@@ -52,8 +52,8 @@ export default class NeflifySidebarBuildButton extends React.Component {
     const res = await fetch(buildHookUrl, { method: 'POST' });
 
     if (!res.ok) {
-      this.setState(messageToState({ event: EVENT_BUILD_FAILED, error: error.message }));
-      sdk.notifier.error(`Failed to trigger the Netlify build: ${error.message}`);
+      this.setState(messageToState({ event: EVENT_BUILD_FAILED, error: "Build could not be triggered" }));
+      sdk.notifier.error("Failed to trigger the Netlify");
       return;
     }
 
