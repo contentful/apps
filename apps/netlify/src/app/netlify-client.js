@@ -133,14 +133,6 @@ export function deleteBuildHook(siteId, hookId, accessToken) {
   return request('DELETE', `/sites/${siteId}/build_hooks/${hookId}`, accessToken);
 }
 
-export function createNotificationHook(siteId, accessToken, { event, url }) {
-  return post('/hooks', accessToken, {
-    site_id: siteId,
-    event,
-    data: { url },
-  });
-}
-
 export function deleteNotificationHook(hookId, accessToken) {
   return request('DELETE', `/hooks/${hookId}`, accessToken);
 }
