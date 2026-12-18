@@ -12,7 +12,6 @@ Contentful Marketplace App that displays real-time page-based analytics data fro
 See the [Google Analytics 4 App Marketplace listing](https://contentful.com/marketplace/app/google-analytics-4) for information about how to install and use the app. Also view the two help center documentation resources below for additional information:
 
 - [Google Analytics 4 App Guide](https://www.contentful.com/help/google-analytics-4-app/)
-- [Installing a service account to use with Google Analytics 4](https://www.contentful.com/help/google-analytics-service-account-setup/)
 
 For reviewer-specific setup and validation steps for this branch, see [VALIDATION.md](./VALIDATION.md).
 
@@ -25,17 +24,28 @@ For reviewer-specific setup and validation steps for this branch, see [VALIDATIO
 
 ### Authorization
 
-- This app uses [service accounts](https://cloud.google.com/iam/docs/understanding-service-accounts) to provision access to users' analytics data. These credentials are used to fetch data from the organization's analytics account on behalf of all users
+- The app connects to Google with OAuth 2.0 (read-only `analytics.readonly` scope)
+- A space admin connects one Google account on the app configuration page; everyone using the app reads data through that connection
+- Tokens are stored and refreshed by Contentful. The app never sees refresh tokens or client secrets
 
 ### Google Analytics Data
 
-- For analytics data, the app uses Google's [Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1)
-- For API access to Google, the app uses the [Google API Client Library for JavaScript](https://github.com/google/google-api-javascript-client)
+- Account and property lists come from the [Analytics Admin API](https://developers.google.com/analytics/devguides/config/admin/v1/rest) (`v1beta`)
+- Reports come from the [Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) (`v1beta`)
+- Both are called with `fetch` from [App Functions](https://www.contentful.com/developers/docs/extensibility/app-framework/functions/)
 
-### Lambda
+### Backend
 
-- This app requires a backend to make secure API calls to the Google Analytics Data API
-- The backend runs as an AWS Lambda
+| Function | Purpose |
+|----------|---------|
+| `initiateOauth` | Returns the Google consent URL |
+| `completeOauth` | Exchanges the `code` and `state` from the redirect |
+| `checkOauthStatus` | Returns `{ connected }` |
+| `disconnectOauth` | Revokes and forgets the connection |
+| `listAccountSummaries` | Lists accounts and properties the connection can see |
+| `runReport` | Runs a report for one property and page slug |
+
+The frontend calls them through app actions defined in `frontend/contentful-app-manifest.json`.
 
 ## Local Development
 
@@ -64,22 +74,21 @@ npm test
 To run the tests in CI (no watch):
 
 ```sh
-npm run test-ci
+npm run test:ci
 ```
 
-### Backend (Lambda)
+### Functions
 
-The backend lives in the `lambda/` folder.
+The functions live in `frontend/functions/`.
 
-#### Secrets
-
-You will need to create a dev secrets file by running:
-
+```sh
+cd frontend
+npm run test:functions   # function specs (node)
+npm run build            # frontend + function type check + bundles in build/functions
+npm run upsert-actions   # needs CONTENTFUL_ORG_ID, CONTENTFUL_APP_DEF_ID, CONTENTFUL_ACCESS_TOKEN
 ```
-cp lambda/config/serverless-env.dev.yml{.example,}
-```
 
-Once this git-ignored file is present, get the Google Analytics app signing secret key out of our Team Integration's 1password vault and replace `<APP_SIGNING_KEY_GOES_HERE>` with the secret.
+Function specs stub `fetch` and `context.oauthSdk`; no Google credentials are needed.
 
 ### Available Scripts
 
@@ -120,25 +129,3 @@ For this command to work, the following environment variables must be set:
 - `CONTENTFUL_ORG_ID` - The ID of your organization
 - `CONTENTFUL_APP_DEF_ID` - The ID of the app to which to add the bundle
 - `CONTENTFUL_ACCESS_TOKEN` - A personal [access token](https://www.contentful.com/developers/docs/references/content-management-api/#/reference/personal-access-tokens)
-
-### Docker
-
-`DynamoDB` has been added as a resource, developing locally has been configured to use `Docker` & `Docker Compose`.
-
-To get started, use the following command in the root of the `lambda` directory:
-
-`make go`
-
-This will launch a local `DynamoDB` instance, as well as a development instance of the `lambda` with mounted volumes for nodemon changes to be picked up on save.
-
-To clean up resources after development, run:
-
-`make clean`
-
-Docker compose can also be used with a familiar command set:
-
-`docker compose up --build` will start services with flowing logs output
-
-`docker compose down` will stop all running instances of images
-
-`docker system prune -a` will remove all allocated memory for docker resources (should be last option for troubleshooting)

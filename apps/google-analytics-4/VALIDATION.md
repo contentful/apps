@@ -477,3 +477,30 @@ Note: If you use a local app definition, make sure its request-verification secr
 - Do `Total views` and `Unique views` both render correctly?
 - Do preset ranges and custom ranges work without layout glitches?
 - Does the footer summarize multi-rule entries clearly?
+
+## Google OAuth live staging checklist
+
+Run before merging the change that switches the app to App Functions and Google OAuth.
+The service account steps above apply only to the previous release.
+
+| Prerequisite | Owner |
+|--------------|-------|
+| Staging org and sandbox app definition | Developer |
+| Google OAuth Web client, `analytics.readonly`, redirect = sandbox app URL | Developer |
+| Test GA4 property with Viewer access | Developer |
+| OAuth allowlist and provider config (`access_type=offline`, `prompt=consent`) | Platform |
+| Manual `upload` of the build and `npm run upsert-actions` | Developer |
+
+1. Fresh install: save with nothing set.
+2. Connect, consent, popup closes, status shows connected.
+3. Pick a property, assign content types, save.
+4. Sidebar charts render; gaps are zero-filled; unpadded custom ranges work.
+5. Reload; the connection persists.
+6. A report loads after the access token expires.
+7. A non-admin editor sees data.
+8. Disconnect shows the reconnect note; Connect again works.
+9. Deny consent: popup closes, still disconnected.
+10. A property without access shows the no-access note.
+11. An install that still has `serviceAccountKeyId` shows the reconnect note.
+12. In devtools, no `code` or `state` appears in Sentry or Segment requests.
+13. Revert drill: redeploy the previous frontend to the sandbox; a space saved after the switch still works.
