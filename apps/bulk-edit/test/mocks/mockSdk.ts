@@ -21,6 +21,14 @@ interface MockSDK extends Partial<AppExtensionSDK> {
     space: string;
     environment: string;
   };
+  hostnames: {
+    delivery: string;
+    management: string;
+    preview: string;
+    upload: string;
+    graphql: string;
+    webapp: string;
+  };
   location: {
     is: (location: string) => boolean;
   };
@@ -53,6 +61,14 @@ const mockSdk: MockSDK = {
     app: 'test-app',
     space: 'test-space',
     environment: 'test-environment',
+  },
+  hostnames: {
+    delivery: 'cdn.contentful.com',
+    management: 'api.contentful.com',
+    preview: 'preview.contentful.com',
+    upload: 'upload.contentful.com',
+    graphql: 'graphql.contentful.com',
+    webapp: 'app.contentful.com',
   },
   location: {
     is: (location: string) => location === 'page',
