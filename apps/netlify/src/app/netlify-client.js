@@ -132,3 +132,7 @@ export function createBuildHook(siteId, accessToken) {
 export function deleteBuildHook(siteId, hookId, accessToken) {
   return request('DELETE', `/sites/${siteId}/build_hooks/${hookId}`, accessToken);
 }
+
+export function deleteNotificationHook(hookId, accessToken) {
+  return request('DELETE', `/hooks/${hookId}`, accessToken);
+}

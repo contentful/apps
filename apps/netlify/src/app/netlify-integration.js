@@ -79,6 +79,7 @@ function makeError(message) {
 
 async function removeExistingHooks({ config, accessToken }) {
   const siteConfigs = config.sites || [];
+  const netlifyHookIds = config.netlifyHookIds || [];
 
   // ...remove build hooks for it and...
   const buildHookRemovalPromises = siteConfigs.map((siteConfig) => {
@@ -90,8 +91,15 @@ async function removeExistingHooks({ config, accessToken }) {
     }
   });
 
+  // ...remove Netlify hooks for it.
+  const netlifyHookRemovalPromises = netlifyHookIds
+    .filter((id) => typeof id === 'string' && id.length > 0)
+    .map((id) => NetlifyClient.deleteNotificationHook(id, accessToken));
+
+  const removalPromises = buildHookRemovalPromises.concat(netlifyHookRemovalPromises);
+
   try {
-    await Promise.all(buildHookRemovalPromises);
+    await Promise.all(removalPromises);
   } catch (err) {
     // Failed removing some hooks. We can live with that.
   }

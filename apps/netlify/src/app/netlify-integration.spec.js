@@ -71,8 +71,15 @@ describe('netlify-integration', () => {
 
   describe('update', () => {
     it('removes existing hooks and continues as in installation', async () => {
+      const notificationHooks = [
+        'notification-hook-id-1',
+        'notification-hook-id-2',
+        'notification-hook-id-3',
+      ];
+
       await NetlifyIntegration.update({
         config: {
+          netlifyHookIds: notificationHooks,
           sites: [
             {
               buildHookId: 'build-hook-id-1',
@@ -89,8 +96,14 @@ describe('netlify-integration', () => {
       expect(NetlifyClient.deleteBuildHook).toHaveBeenCalledTimes(1);
       expect(NetlifyClient.deleteBuildHook).toHaveBeenCalledWith('id1', 'build-hook-id-1', 'token');
 
+      expect(NetlifyClient.deleteNotificationHook).toHaveBeenCalledTimes(3);
+      notificationHooks.forEach((id) => {
+        expect(NetlifyClient.deleteNotificationHook).toHaveBeenCalledWith(id, 'token');
+      });
+
       // do the regular installation...
       expect(NetlifyClient.createBuildHook).toHaveBeenCalledTimes(2);
+      expect(NetlifyClient.createNotificationHook).toHaveBeenCalledTimes(6);
     });
   });
 });
