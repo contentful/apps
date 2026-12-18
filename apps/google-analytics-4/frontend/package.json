@@ -27,9 +27,12 @@
   },
   "scripts": {
     "start": "cross-env BROWSER=none vite",
-    "build": "VITE_RELEASE=$(git rev-parse --short HEAD) vite build",
+    "build": "VITE_RELEASE=$(git rev-parse --short HEAD) vite build && tsc --noEmit -p functions && npm run build:functions",
+    "build:functions": "contentful-app-scripts build-functions --ci",
+    "upsert-actions": "contentful-app-scripts upsert-actions --ci --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
     "test": "vitest --watch",
     "test:ci": "node ./scripts/run-vitest-ci.cjs",
+    "test:functions": "vitest run --config vitest.functions.config.ts",
     "lint": "eslint",
     "eject": "vite eject",
     "create-app-definition": "contentful-app-scripts create-app-definition",
@@ -49,10 +52,12 @@
     ]
   },
   "devDependencies": {
-    "@contentful/app-scripts": "1.7.13",
+    "@contentful/app-scripts": "^2.5.12",
+    "@contentful/node-apps-toolkit": "^3.16.1",
     "@testing-library/jest-dom": "5.17.0",
     "@testing-library/react": "12.1.5",
     "@tsconfig/create-react-app": "1.0.3",
+    "@tsconfig/recommended": "^1.0.14",
     "@types/jest": "29.4.0",
     "@types/node": "18.11.11",
     "@types/react": "18.0.9",
