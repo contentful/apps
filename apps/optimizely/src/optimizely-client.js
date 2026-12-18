@@ -80,7 +80,13 @@ export default class OptimizelyClient {
 
   getProjects = async () => {
     const allProjects = await this._getItemsPerPage('project');
-    return allProjects.filter((project) => project.status === 'active');
+    // Only Full Stack / Feature Experimentation projects use the `custom` platform.
+    // Web and Edge projects are excluded.
+    return allProjects.filter(
+      (project) =>
+        project.status === 'active' &&
+        (project.platform === 'custom' || String(project.id) === String(this.project))
+    );
   };
 
   getProject = async (projectId) => {
@@ -102,7 +108,8 @@ export default class OptimizelyClient {
   getRules = async () => {
     let url =
       `/projects/${this.project}/rules` +
-      '?rule_types=a/b,multi_armed_bandit&archived=false&page_window=1&per_page=100';
+      '?rule_types=a/b,multi_armed_bandit,contextual_multi_armed_bandit,feature_rollout' +
+      '&archived=false&page_window=1&per_page=100';
 
     let items = [];
 
