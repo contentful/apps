@@ -1,0 +1,71 @@
+{
+  "dimensionHeaders": [
+    {
+      "name": "date"
+    }
+  ],
+  "metricHeaders": [
+    {
+      "name": "screenPageViews",
+      "type": "TYPE_INTEGER"
+    },
+    {
+      "name": "totalUsers",
+      "type": "TYPE_INTEGER"
+    },
+    {
+      "name": "screenPageViewsPerUser",
+      "type": "TYPE_FLOAT"
+    }
+  ],
+  "rows": [
+    {
+      "dimensionValues": [
+        {
+          "value": "20260402"
+        }
+      ],
+      "metricValues": [
+        {
+          "value": "12"
+        },
+        {
+          "value": "5"
+        },
+        {
+          "value": "2.4"
+        }
+      ]
+    },
+    {
+      "dimensionValues": [
+        {
+          "value": "20260404"
+        }
+      ],
+      "metricValues": [
+        {
+          "value": "3"
+        },
+        {
+          "value": "3"
+        },
+        {
+          "value": "1"
+        }
+      ]
+    }
+  ],
+  "rowCount": 2,
+  "metadata": {
+    "currencyCode": "USD",
+    "timeZone": "Europe/Berlin"
+  },
+  "propertyQuota": {
+    "tokensPerDay": {
+      "consumed": 2,
+      "remaining": 199998
+    }
+  },
+  "kind": "analyticsData#runReport"
+}

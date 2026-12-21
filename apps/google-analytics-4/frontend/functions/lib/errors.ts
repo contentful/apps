@@ -5,6 +5,10 @@ export const ERROR_TYPE_MAP = {
   malformedApiResponse: 'MalformedApiResponse',
   invalidJson: 'InvalidJson',
   invalidProperty: 'InvalidProperty',
+  invalidDateRange: 'InvalidDateRange',
+  rejectedRequest: 'RejectedRequest',
+  apiDisabled: 'ApiDisabled',
+  quotaExceeded: 'QuotaExceeded',
   notConnected: 'NotConnected',
   propertyAccessDenied: 'PropertyAccessDenied',
 } as const;

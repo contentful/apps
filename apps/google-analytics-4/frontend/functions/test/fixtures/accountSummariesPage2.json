@@ -1,0 +1,9 @@
+{
+  "accountSummaries": [
+    {
+      "name": "accountSummaries/200",
+      "account": "accounts/200",
+      "displayName": "Account Two"
+    }
+  ]
+}
