@@ -1,7 +1,7 @@
 import { rest } from 'msw';
 import { config } from 'config';
 import { mockAccountSummary } from './mockData';
-import { runReportData } from '../../../../lambda/public/sampleData/MockData';
+import { runReportData } from '../../fixtures/MockData';
 const apiRoot = config.backendApiUrl;
 
 export const apiPath = (path: string) => {

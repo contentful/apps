@@ -1,6 +1,6 @@
 import AnalyticsMetricDisplay from './AnalyticsMetricDisplay';
 import { render, screen } from '@testing-library/react';
-import runReportResponseHasViews from '../../../../../lambda/public/sampleData/runReportResponseHasViews.json';
+import runReportResponseHasViews from '../../../../test/fixtures/runReportResponseHasViews.json';
 
 const PAGE_VIEWS = 2200000;
 const PAGE_VIEWS_FORMATTED = '2.2M';
