@@ -43,9 +43,11 @@ const mockSdk: any = {
   },
   notifier: {
     error: vi.fn(),
+    success: vi.fn(),
   },
   dialogs: {
     openCurrentApp: vi.fn(),
+    openConfirm: vi.fn(),
   },
   close: vi.fn(),
   parameters: {

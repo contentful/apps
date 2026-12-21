@@ -1,7 +1,7 @@
 import { useAutoResizer } from '@contentful/react-apps-toolkit';
 import { useEffect, useState } from 'react';
 import { Api } from 'apis/api';
-import getRangeDates from 'helpers/DateRangeHelpers/DateRangeHelpers';
+import getRangeDates, { getReportDates } from 'helpers/DateRangeHelpers/DateRangeHelpers';
 import {
   AnalyticsMetricType,
   DateRangeType,
@@ -27,6 +27,21 @@ interface Props {
   ) => Promise<CustomRangeDialogResult | undefined>;
 }
 
+const firstTotal = (response: RunReportData): number | undefined => {
+  const value = response.totals?.[0]?.metricValues[0]?.value;
+  return value === undefined ? undefined : Number(value);
+};
+
+// Google's own total for the whole range. Unlike the sum of the daily rows, it counts a returning
+// user once, so it is the number to show for "unique" metrics.
+const mergeTotals = (responses: RunReportData[]): RunReportData['totals'] => {
+  const totals = responses.map(firstTotal);
+  if (totals.some((total) => total === undefined)) return [];
+
+  const sum = totals.reduce<number>((acc, total) => acc + (total ?? 0), 0);
+  return [{ dimensionValues: [], metricValues: [{ value: String(sum) }] }];
+};
+
 const mergeRunReportResponses = (responses: RunReportData[]): RunReportData => {
   const baseResponse = responses[0];
   const rowMap = new Map<string, number>();
@@ -49,9 +64,14 @@ const mergeRunReportResponses = (responses: RunReportData[]): RunReportData => {
   return {
     ...baseResponse,
     rows,
+    totals: mergeTotals(responses),
     rowCount: rows.length,
   } as RunReportResponse;
 };
+
+const getHeadlineValue = (response: RunReportData): number =>
+  firstTotal(response) ??
+  response.rows.reduce((acc, row) => acc + Number(row.metricValues[0].value), 0);
 
 const AnalyticsApp = (props: Props) => {
   const { api, propertyId, slugFieldRules, openCustomRangeDialog } = props;
@@ -77,6 +97,8 @@ const AnalyticsApp = (props: Props) => {
 
   useAutoResizer();
 
+  const reportDates = getReportDates(dateRange, startEndDates);
+
   const runReportFetchRequirements =
     haveLoadedFieldValues && validRules.length > 0 && propertyId && !isContentTypeWarning;
 
@@ -89,9 +111,8 @@ const AnalyticsApp = (props: Props) => {
         const reportData = await Promise.all(
           validRules.map((rule) =>
             api.runReports({
-              startDate: startEndDates.start,
-              endDate: startEndDates.end,
-              propertyId,
+              startDate: reportDates.start,
+              endDate: reportDates.end,
               dimensions: ['date'],
               metrics: [selectedMetric],
               slug:
@@ -121,11 +142,10 @@ const AnalyticsApp = (props: Props) => {
     }
   }, [
     api,
-    propertyId,
     runReportFetchRequirements,
     selectedMetric,
-    startEndDates.end,
-    startEndDates.start,
+    reportDates.start,
+    reportDates.end,
     validRules,
   ]);
 
@@ -147,12 +167,7 @@ const AnalyticsApp = (props: Props) => {
     setSelectedMetric(metric);
   };
 
-  const pageViews =
-    runReportResponse.rows &&
-    runReportResponse.rows.reduce((acc, val) => {
-      const metric = +val.metricValues[0].value;
-      return acc + metric;
-    }, 0);
+  const headlineValue = runReportResponse.rows && getHeadlineValue(runReportResponse);
 
   const metricName = runReportResponse.metricHeaders && runReportResponse.metricHeaders[0].name;
 
@@ -185,7 +200,7 @@ const AnalyticsApp = (props: Props) => {
         reportSlug={summaryLabel}
         includedPaths={validRules.map((rule) => rule.reportSlug)}
         canOpenInGoogleAnalytics={validRules.length === 1}
-        pageViews={pageViews}
+        pageViews={headlineValue}
         error={error}
         propertyId={propertyId}
         startEndDates={startEndDates}

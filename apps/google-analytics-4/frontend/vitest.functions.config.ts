@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
-    include: ['functions/**/*.spec.ts'],
+    include: ['functions/**/*.spec.ts', 'scripts/**/*.spec.ts'],
   },
 });

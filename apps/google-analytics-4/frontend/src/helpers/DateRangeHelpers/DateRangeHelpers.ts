@@ -1,4 +1,4 @@
-import { DateRangeType } from 'types';
+import { DateRangeType, StartEndDates } from 'types';
 
 export enum DateRange {
   LastDay = 'lastDay',
@@ -56,6 +56,23 @@ const getRangeDates = (dateRange: DateRangeType) => {
     start: formatDate(new Date(today - DAY_IN_MS * selectedRange.startDaysAgo)),
     end: formatDate(new Date(today - DAY_IN_MS * selectedRange.endDaysAgo)),
   };
+};
+
+const toRelativeDate = (daysAgo: number) => (daysAgo === 0 ? 'today' : `${daysAgo}daysAgo`);
+
+/**
+ * The dates to send with a report request.
+ * Presets use Google's relative dates, so Google counts the days in the property's time zone.
+ * A custom range keeps the dates the user chose.
+ */
+export const getReportDates = (
+  dateRange: DateRangeType,
+  customDates: StartEndDates
+): StartEndDates => {
+  if (dateRange === DateRange.Custom) return customDates;
+
+  const { startDaysAgo, endDaysAgo } = RANGE_OPTIONS[dateRange];
+  return { start: toRelativeDate(startDaysAgo), end: toRelativeDate(endDaysAgo) };
 };
 
 export default getRangeDates;

@@ -116,6 +116,32 @@ describe('AnalyticsApp with correct content types configured', () => {
     expect(screen.queryByText('api error')).toBeNull();
   });
 
+  it('asks Google for relative dates and does not send a property', async () => {
+    mockApi.mockImplementation(() => runReportResponseHasViews);
+    renderAnalyticsApp();
+
+    await findAllByTestId(SELECT_TEST_ID);
+
+    const params = mockApi.mock.calls[0][0];
+    expect(params).toMatchObject({ startDate: '7daysAgo', endDate: 'today' });
+    expect(params).not.toHaveProperty('propertyId');
+  });
+
+  it("shows Google's total instead of the sum of the daily rows", async () => {
+    const rowSum = runReportResponseHasViews.rows.reduce(
+      (acc, row) => acc + Number(row.metricValues[0].value),
+      0
+    );
+    const total = rowSum - 5;
+    mockApi.mockImplementation(() => ({
+      ...runReportResponseHasViews,
+      totals: [{ dimensionValues: [], metricValues: [{ value: String(total) }] }],
+    }));
+    renderAnalyticsApp();
+
+    expect(await screen.findByText(String(total))).toBeVisible();
+  });
+
   it('renders nothing when it has no response', async () => {
     renderAnalyticsApp();
 

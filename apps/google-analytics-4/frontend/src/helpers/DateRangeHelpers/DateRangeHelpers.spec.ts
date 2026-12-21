@@ -1,5 +1,5 @@
 import { DateRangeType } from '../../types';
-import getRangeDates, { RANGE_OPTIONS, parseDateString } from './DateRangeHelpers';
+import getRangeDates, { RANGE_OPTIONS, getReportDates, parseDateString } from './DateRangeHelpers';
 
 const DAY_IN_MS = 1000 * 3600 * 24;
 
@@ -70,5 +70,23 @@ describe('handle date range helper', () => {
     oneYearAgo.setDate(oneYearAgo.getDate() - RANGE_OPTIONS.lastYear.startDaysAgo);
     expect(endDay).toBe(today.getDate());
     expect(startDay).toBe(oneYearAgo.getDate());
+  });
+});
+
+describe('getReportDates', () => {
+  const custom = { start: '2026-1-1', end: '2026-1-31' };
+
+  it.each([
+    ['lastDay', '1daysAgo'],
+    ['lastWeek', '7daysAgo'],
+    ['lastMonth', '28daysAgo'],
+    ['lastQuarter', '90daysAgo'],
+    ['lastYear', '365daysAgo'],
+  ] as const)('sends relative dates for %s', (range, start) => {
+    expect(getReportDates(range, custom)).toEqual({ start, end: 'today' });
+  });
+
+  it('keeps the dates the user chose for a custom range', () => {
+    expect(getReportDates('custom', custom)).toEqual(custom);
   });
 });
