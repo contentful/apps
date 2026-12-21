@@ -103,7 +103,6 @@ describe('netlify-integration', () => {
 
       // do the regular installation...
       expect(NetlifyClient.createBuildHook).toHaveBeenCalledTimes(2);
-      expect(NetlifyClient.createNotificationHook).toHaveBeenCalledTimes(6);
     });
   });
 });

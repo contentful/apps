@@ -42,10 +42,11 @@ function prepareConfig(config = {}) {
   const sites = (config.sites || []).map((siteConfig) => {
     return { ...siteConfig, name: (siteConfig.name || '').trim() };
   });
+  const netlifyHookIds = [...(config.netlifyHookIds || [])];
 
   validateSiteConfigs(sites);
 
-  return { sites };
+  return { sites, netlifyHookIds };
 }
 
 function validateSiteConfigs(siteConfigs) {

@@ -27,21 +27,18 @@ describe('functions', () => {
     });
 
     it('returns the error when the site has no build hook', async () => {
-      const result = await buildHookHandler({ body: { siteName: 'unknown' } }, context);
-
-      expect(result).toEqual({ success: false, error: 'Cannot find build hook' });
+      await expect(buildHookHandler({ body: { siteName: 'unknown' } }, context)).rejects.toThrow(
+        'Cannot find build hook'
+      );
       expect(fetch).not.toHaveBeenCalled();
     });
 
     it('returns the error when Netlify rejects the build hook', async () => {
       fetch.mockResolvedValue({ ok: false, status: 404 });
 
-      const result = await buildHookHandler({ body: { siteName: 'my-site' } }, context);
-
-      expect(result).toEqual({
-        success: false,
-        error: 'Netlify build hook responded with status 404',
-      });
+      await expect(buildHookHandler({ body: { siteName: 'my-site' } }, context)).rejects.toThrow(
+        'Netlify build hook responded with status 404'
+      );
     });
   });
 
