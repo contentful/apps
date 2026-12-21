@@ -60,10 +60,7 @@
       "description": "Checks whether the Typeform account is connected.",
       "path": "functions/checkStatus.js",
       "entryFile": "functions/checkStatus.ts",
-      "allowNetworks": [
-        "https://api.typeform.com",
-        "https://admin.typeform.com/"
-      ],
+      "allowNetworks": [],
       "accepts": [
         "appaction.call"
       ]
