@@ -140,8 +140,6 @@ export function TypeFormField({ sdk }: Props) {
         const { status, body } = JSON.parse(actionCall.response.body);
 
         if (AUTH_ERROR_CODES.includes(status)) {
-          // clear everything in case the connection is no longer valid
-          dispatch({ type: ACTION_TYPES.RESET });
           setAuthState(AuthState.Disconnected);
         } else {
           const result = body as TypeFormResponse;
