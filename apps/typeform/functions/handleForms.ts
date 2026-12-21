@@ -26,11 +26,14 @@ export const handler: FunctionEventHandler<FunctionTypeEnum.AppActionCall> = asy
     return { status: 401, body: { message: 'Typeform account is not connected.' } };
   }
 
-  const response = await fetch(`${BASE_URL}/forms?page_size=200&workspace_id=${encodeURIComponent(workspaceId)}`, {
-    headers: {
-      Authorization: 'Bearer ' + accessToken,
-    },
-  });
+  const response = await fetch(
+    `${BASE_URL}/forms?page_size=200&workspace_id=${encodeURIComponent(workspaceId)}`,
+    {
+      headers: {
+        Authorization: 'Bearer ' + accessToken,
+      },
+    }
+  );
 
   if (!response.ok) {
     return {
