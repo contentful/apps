@@ -8,9 +8,9 @@ import { CommerceToolsProduct, ConfigurationParameters } from '../types';
 import { createClient } from './client';
 import { getLocalizedValue } from './localisation-helpers';
 
-const MAX_LIMIT = 500;
+export const MAX_LIMIT = 500;
 
-function getProductAttributes(definitions: AttributeDefinition[], attributes: Attribute[]) {
+export function getProductAttributes(definitions: AttributeDefinition[], attributes: Attribute[]) {
   const indexedDefinitions = definitions.reduce((acc, definition) => {
     acc[definition.name] = definition;
 
@@ -33,13 +33,25 @@ function getProductAttributes(definitions: AttributeDefinition[], attributes: At
   return productAttributes;
 }
 
-function productTransformer({ projectKey, locale, mcUrl }: ConfigurationParameters) {
+export function getProductExternalLink(
+  { projectKey, mcUrl }: ConfigurationParameters,
+  productId: string
+): string {
+  const merchantCenterBaseUrl =
+    mcUrl && mcUrl.length > 0 ? mcUrl : 'https://mc.europe-west1.gcp.commercetools.com';
+
+  return (
+    (projectKey &&
+      productId &&
+      `${merchantCenterBaseUrl}/${projectKey}/products/${productId}/general`) ||
+    ''
+  );
+}
+
+function productTransformer(config: ConfigurationParameters) {
   return (item: ProductProjection): CommerceToolsProduct => {
-    const merchantCenterBaseUrl =
-      mcUrl && mcUrl.length > 0 ? mcUrl : 'https://mc.europe-west1.gcp.commercetools.com';
     const id = item.id ?? '';
-    const externalLink =
-      (projectKey && id && `${merchantCenterBaseUrl}/${projectKey}/products/${id}/general`) || '';
+    const externalLink = getProductExternalLink(config, id);
 
     const attributeDefinitions = item.productType.obj?.attributes ?? [];
     const attributes = item.masterVariant.attributes ?? [];
