@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ERROR_TYPE_MAP as FUNCTION_ERROR_TYPE_MAP } from '../../functions/lib/errors';
 
 export type Headers = Record<string, string>;
 
@@ -27,13 +28,13 @@ const ZRow = z.object({
   dimensionValues: z.array(
     z.object({
       value: z.string(),
-      oneValue: z.string(),
+      oneValue: z.string().optional(),
     })
   ),
   metricValues: z.array(
     z.object({
       value: z.string(),
-      oneValue: z.string(),
+      oneValue: z.string().optional(),
     })
   ),
 });
@@ -64,24 +65,20 @@ export const ZRunReportData = z.object({
 
 export type RunReportData = z.infer<typeof ZRunReportData>;
 
-// TODO: more comprehensive recognization of known failures (ie. Stale/bad account data, lambda unavailable, transient, non-transient errors, timeouts)
-// NOTE: This needs to be in sync with the lambda - ie copy and pasted
 export const ERROR_TYPE_MAP = {
-  // Google errors
-  unknown: 'Unknown',
-  unexpected: 'Unexpected',
-  failedFetch: 'FailedFetch',
-  malformedApiResponse: 'MalformedApiResponse',
-  invalidJson: 'InvalidJson',
+  ...FUNCTION_ERROR_TYPE_MAP,
+  // Lambda errors, removed with the lambda
   disabledAdminApi: 'DisabledAdminApi',
   disabledDataApi: 'DisabledDataApi',
   noAccountsOrPropertiesFound: 'NoAccountsOrPropertiesFound',
-  invalidProperty: 'InvalidProperty',
   invalidServiceAccount: 'InvalidServiceAccount',
-  // Lambda errors
   invalidServiceAccountKey: 'InvalidServiceAccountKey',
   missingServiceAccountKeyFile: 'MissingServiceAccountKeyFile',
-};
+} as const;
+
+export const ZAuthorizeUrl = z.object({ authorizeUrl: z.string() });
+export const ZConnection = z.object({ connected: z.boolean() });
+export type Connection = z.infer<typeof ZConnection>;
 
 export const ZApiError = z.object({
   details: z.any(),

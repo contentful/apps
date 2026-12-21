@@ -8,6 +8,16 @@ export const INVALID_ARGUMENT_MSG =
   'Invalid arguments provided. Please ensure you have configured your property correctly on the app configuration page.';
 export const PERMISSION_DENIED_MSG =
   'Permission denied. Please either enable your Google Analytics Data API or ensure you have valid permissions.';
+export const NOT_CONNECTED_MSG =
+  'Google Analytics is not connected. Ask a Space Admin to reconnect it on the app configuration page.';
+export const PROPERTY_ACCESS_DENIED_MSG =
+  'The connected Google account cannot access this Google Analytics property. Ask a Space Admin to check the property on the app configuration page.';
+export const REJECTED_REQUEST_MSG =
+  'Google rejected the request. Please check the property and page settings on the app configuration page.';
+export const API_DISABLED_MSG =
+  'A Google Analytics API is not enabled for the connected Google account. Enable the Google Analytics Data API and Admin API, then try again.';
+export const QUOTA_EXCEEDED_MSG =
+  'Google Analytics request limits were reached. Please try again in a few minutes.';
 export const INVALID_SERVICE_ACCOUNT =
   'Invalid service key. Please ensure you have configured your service account correctly on the app configuration page.';
 

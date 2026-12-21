@@ -213,3 +213,74 @@ describe('Api', () => {
     });
   });
 });
+
+describe('Api app actions', () => {
+  const contentfulContext: ContentfulContext = {
+    app: 'appDefinitionId',
+    contentType: 'contentType',
+    entry: 'entryId',
+    environment: 'environmentId',
+    environmentAlias: 'master',
+    field: 'fieldId',
+    location: 'app-config',
+    organization: 'organizationId',
+    space: 'spaceId',
+    user: 'userId',
+  };
+
+  const makeApi = (impl: () => Promise<unknown>) => {
+    const createWithResponse = vi.fn(impl);
+    const cma = { appActionCall: { createWithResponse } } as unknown as typeof mockCma;
+    return { api: new Api(contentfulContext, cma, validServiceKeyId), createWithResponse };
+  };
+  const bodyOf = (body: string) => () => Promise.resolve({ response: { body } });
+
+  it('calls the app action with the app definition id and parameters', async () => {
+    const { api, createWithResponse } = makeApi(bodyOf('{"connected":true}'));
+
+    await expect(api.completeOauth('code', 'state')).resolves.toEqual({ connected: true });
+    expect(createWithResponse).toHaveBeenCalledWith(
+      { appDefinitionId: 'appDefinitionId', appActionId: 'completeOauthAction' },
+      { parameters: { code: 'code', state: 'state' } }
+    );
+  });
+
+  it('returns the authorize url', async () => {
+    const { api } = makeApi(bodyOf('{"authorizeUrl":"https://accounts.google.com/x"}'));
+    await expect(api.initiateOauth()).resolves.toEqual({
+      authorizeUrl: 'https://accounts.google.com/x',
+    });
+  });
+
+  it('throws an ApiError for an error body', async () => {
+    const { api } = makeApi(
+      bodyOf(
+        JSON.stringify({
+          errors: { details: 'd', errorType: 'NotConnected', message: 'm', status: 401 },
+        })
+      )
+    );
+    await expect(api.checkOauthStatus()).rejects.toMatchObject({
+      errorType: 'NotConnected',
+      status: 401,
+    });
+  });
+
+  it('throws an invalid JSON ApiError', async () => {
+    const { api } = makeApi(bodyOf('not json'));
+    await expect(api.checkOauthStatus()).rejects.toBeInstanceOf(ApiError);
+    await expect(api.checkOauthStatus()).rejects.toMatchObject({ errorType: 'InvalidJson' });
+  });
+
+  it('throws a malformed response ApiError when the schema does not match', async () => {
+    const { api } = makeApi(bodyOf('{"connected":"yes"}'));
+    await expect(api.disconnectOauth()).rejects.toMatchObject({
+      errorType: 'MalformedApiResponse',
+    });
+  });
+
+  it('throws a failed fetch ApiError when the call rejects', async () => {
+    const { api } = makeApi(() => Promise.reject(new Error('boom')));
+    await expect(api.checkOauthStatus()).rejects.toMatchObject({ errorType: 'FailedFetch' });
+  });
+});

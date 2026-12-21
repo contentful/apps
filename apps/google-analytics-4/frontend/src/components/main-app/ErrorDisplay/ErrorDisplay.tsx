@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { ReactNode } from 'react';
 import Note from 'components/common/Note/Note';
 import { ApiErrorType, ERROR_TYPE_MAP, isApiErrorType } from 'apis/apiTypes';
 import {
-  INVALID_ARGUMENT_MSG,
-  PERMISSION_DENIED_MSG,
-  INVALID_SERVICE_ACCOUNT,
   ANALYTICS_DATA_LOAD_ERROR_MSG,
+  API_DISABLED_MSG,
+  INVALID_ARGUMENT_MSG,
+  INVALID_SERVICE_ACCOUNT,
+  NOT_CONNECTED_MSG,
+  PERMISSION_DENIED_MSG,
+  PROPERTY_ACCESS_DENIED_MSG,
+  QUOTA_EXCEEDED_MSG,
+  REJECTED_REQUEST_MSG,
 } from 'components/main-app/constants/noteMessages';
 import { AppConfigPageHyperLink, SupportHyperLink } from './CommonErrorDisplays';
 
@@ -13,52 +18,30 @@ interface Props {
   error: Error;
 }
 
-type HyperLinkErrorDisplays =
-  | 'supportHyperLink'
-  | 'appConfigPageHyperLink'
-  | 'invalidServiceAccount';
+const configPageLink = (message: string) => <AppConfigPageHyperLink bodyMsg={message} />;
 
-const ErrorDisplay = (props: Props) => {
-  const { error } = props;
-  const [errorBody, setErrorBody] = useState<HyperLinkErrorDisplays | string>('');
+// What to show for each known error type. Anything not listed gets the support message, so the
+// raw text of an unexpected error is never shown.
+const BODY_BY_ERROR_TYPE: Record<string, (error: ApiErrorType) => string | JSX.Element> = {
+  [ERROR_TYPE_MAP.invalidProperty]: () => configPageLink(INVALID_ARGUMENT_MSG),
+  [ERROR_TYPE_MAP.rejectedRequest]: () => configPageLink(REJECTED_REQUEST_MSG),
+  [ERROR_TYPE_MAP.notConnected]: () => configPageLink(NOT_CONNECTED_MSG),
+  [ERROR_TYPE_MAP.propertyAccessDenied]: () => configPageLink(PROPERTY_ACCESS_DENIED_MSG),
+  [ERROR_TYPE_MAP.invalidServiceAccount]: () => configPageLink(INVALID_SERVICE_ACCOUNT),
+  [ERROR_TYPE_MAP.invalidServiceAccountKey]: () => configPageLink(INVALID_SERVICE_ACCOUNT),
+  [ERROR_TYPE_MAP.disabledDataApi]: () => PERMISSION_DENIED_MSG,
+  [ERROR_TYPE_MAP.apiDisabled]: () => API_DISABLED_MSG,
+  [ERROR_TYPE_MAP.quotaExceeded]: () => QUOTA_EXCEEDED_MSG,
+  // written by the app function for the user, so it is safe to show as is
+  [ERROR_TYPE_MAP.invalidDateRange]: (error) => error.message,
+};
 
-  const hyperLinkErrorDisplays = {
-    supportHyperLink: <SupportHyperLink bodyMsg={ANALYTICS_DATA_LOAD_ERROR_MSG} />,
-    appConfigPageHyperLink: <AppConfigPageHyperLink bodyMsg={INVALID_ARGUMENT_MSG} />,
-    invalidServiceAccount: <AppConfigPageHyperLink bodyMsg={INVALID_SERVICE_ACCOUNT} />,
-  };
-
-  useEffect(() => {
-    const hideRawError = () => setErrorBody('supportHyperLink');
-
-    const handleApiError = (e: ApiErrorType) => {
-      switch (e.errorType) {
-        case ERROR_TYPE_MAP.invalidProperty:
-          setErrorBody('appConfigPageHyperLink');
-          break;
-        case ERROR_TYPE_MAP.disabledDataApi:
-          setErrorBody(PERMISSION_DENIED_MSG);
-          break;
-        case ERROR_TYPE_MAP.failedFetch:
-          setErrorBody('supportHyperLink');
-          break;
-        case ERROR_TYPE_MAP.invalidServiceAccount:
-        case ERROR_TYPE_MAP.invalidServiceAccountKey:
-          setErrorBody('invalidServiceAccount');
-          break;
-        default:
-          hideRawError();
-      }
-    };
-    if (isApiErrorType(error)) handleApiError(error);
-    else {
-      hideRawError();
-    }
-  }, [error]);
+const ErrorDisplay = ({ error }: Props) => {
+  const body = isApiErrorType(error) ? BODY_BY_ERROR_TYPE[error.errorType]?.(error) : undefined;
 
   return (
     <Note
-      body={hyperLinkErrorDisplays[errorBody as HyperLinkErrorDisplays] ?? errorBody}
+      body={body ?? <SupportHyperLink bodyMsg={ANALYTICS_DATA_LOAD_ERROR_MSG} />}
       variant="warning"
     />
   );
