@@ -13,9 +13,8 @@ apps/netlify/
 ├── src/                          # React app (standard Vite app with locations/)
 ├── functions/                    # Contentful Functions, bundled into build/functions
 │   ├── appEventHandler.js        # App event handler: fires build hooks on Entry/Asset publish/unpublish
-│   ├── deleteBuildHookIds.js     # Action handler: removes the stored build hooks from Netlify
-│   └── lib/build-hook.js         # Shared logic (hook lookup and filtering, Netlify calls)
-├── contentful-app-manifest.json  # Declares the functions and the `NetlifyBuild` and `DeleteBuildHookIds` actions
+│   └── lib/build-hook.js         # Shared logic (hook lookup and filtering, Netlify call)
+├── contentful-app-manifest.json  # Declares the functions and the `netlifyBuild` action
 └── images/                       # Logo assets
 ```
 
@@ -34,8 +33,7 @@ apps/netlify/
 
 - **Contentful Functions.** Installation parameters arrive in `context.appInstallationParameters`; there is no signature verification, token exchange or CMA call to maintain.
 - **Functions only reach `api.netlify.com`** — it is the only entry in `allowNetworks` in `contentful-app-manifest.json`. Add hosts there before calling anything else.
-- **Build hook IDs** live in installation parameters (`buildHookIds`, `siteIds`, `siteNames`, `events`). The comma-separated ones (`buildHookIds`, `siteIds`, `siteNames`, ...) are ordered the same way. `events` is a JSON string with a list aligned by that same position.
-- **`buildHookIds` is a secret parameter.** The frontend cannot read it, so it never relies on it: sites are listed from `siteIds`, and the old hooks are removed by the `DeleteBuildHookIds` action (called from `netlify-integration.js` when the app is reconfigured), which receives the Netlify access token as an action parameter.
+- **Build hook IDs** live in installation parameters (`buildHookIds`, `siteNames`, `events`). `siteNames` and `buildHookIds` are comma-separated and ordered the same way.
 - **`npm run build` builds both** the frontend (`vite build`) and the functions (`build-functions --ci`). `--ci` is required, otherwise the CLI prompts interactively.
 
 ## Never / Always
