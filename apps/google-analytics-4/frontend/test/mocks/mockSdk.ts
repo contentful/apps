@@ -10,9 +10,6 @@ const mockSdk: any = {
     onConfigurationCompleted: vi.fn(),
   },
   cma: {
-    appSignedRequest: {
-      create: () => ({}),
-    },
     getSpace: () => ({
       getEnvironment: () => ({
         getContentTypes: () => ({

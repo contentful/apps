@@ -1,8 +1,6 @@
 import { IdsAPI } from '@contentful/app-sdk';
 
 export interface AppInstallationParameters {
-  // Left over from the service account setup. Never read or written by the app.
-  serviceAccountKeyId?: ServiceAccountKeyId;
   contentTypes?: ContentTypes;
   contentTypeRules?: ContentTypeRule[];
   propertyId: string;
@@ -19,39 +17,6 @@ export interface ContentfulContext extends Omit<IdsAPI, EntryScopedIds> {
   contentType?: string;
   entry?: string;
   field?: string;
-}
-
-export interface ContentfulContextHeaders {
-  'X-Contentful-App'?: string;
-  'X-Contentful-ContentType'?: string;
-  'X-Contentful-Entry'?: string;
-  'X-Contentful-Environment'?: string;
-  'X-Contentful-EnvironmentAlias'?: string;
-  'X-Contentful-Field'?: string;
-  'X-Contentful-Location'?: string;
-  'X-Contentful-Organization'?: string;
-  'X-Contentful-Space'?: string;
-  'X-Contentful-User'?: string;
-}
-
-export interface ServiceAccountKey {
-  type: string;
-  project_id: string;
-  private_key_id: string;
-  private_key: string;
-  client_email: string;
-  client_id: string;
-  auth_uri: string;
-  token_uri: string;
-  auth_provider_x509_cert_url: string;
-  client_x509_cert_url: string;
-}
-
-export interface ServiceAccountKeyId {
-  id: string;
-  clientEmail: string;
-  projectId: string;
-  clientId: string;
 }
 
 export interface Row {
