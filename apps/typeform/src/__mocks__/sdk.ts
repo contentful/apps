@@ -27,6 +27,7 @@ export const sdk: any = {
   },
   window: {
     startAutoResizer: vi.fn(),
+    stopAutoResizer: vi.fn(),
   },
   field: {
     getValue: vi.fn().mockReturnValue('field-value'),

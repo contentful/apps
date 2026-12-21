@@ -1,7 +1,7 @@
 import React, { useEffect, useReducer } from 'react';
 import { FieldAppSDK, ConfigAppSDK } from '@contentful/app-sdk';
-import { Button, Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
 import { useAutoResizer } from '@contentful/react-apps-toolkit';
+import { Button, Select, Option, TextLink, Note, Tooltip } from '@contentful/f36-components';
 import { TypeFormResponse, FormOption, InstallationParameters } from '../typings';
 import { AuthState, useTypeformOAuth } from '../hooks/useTypeformOAuth';
 import { styles } from './styles';
@@ -114,11 +114,11 @@ export function TypeFormField({ sdk }: Props) {
     }
   }
 
+  useAutoResizer();
+
   useEffect(() => {
     checkStatus();
-    // Start auto resizer to adjust field height
-    useAutoResizer()
-  }, [checkStatus, sdk.window]);
+  }, [checkStatus]);
 
   useEffect(() => {
     if (authState !== AuthState.Connected) {

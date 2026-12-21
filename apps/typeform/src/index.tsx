@@ -1,6 +1,7 @@
 import React from 'react';
 import { render } from 'react-dom';
 import { init, locations, ConfigAppSDK, DialogAppSDK, FieldAppSDK } from '@contentful/app-sdk';
+import { SDKContext } from '@contentful/react-apps-toolkit';
 import Authentication from './Auth';
 import { TypeFormField } from './Field/TypeFormField';
 import { TypeformPreviewWidget } from './TypeFormWidget';
@@ -28,8 +29,11 @@ init((sdk) => {
   } else if (sdk.location.is(locations.LOCATION_DIALOG)) {
     render(<TypeformPreviewWidget sdk={sdk as DialogAppSDK} />, document.getElementById('root'));
   } else if (sdk.location.is(locations.LOCATION_ENTRY_FIELD)) {
+    // useAutoResizer reads the SDK from this context
     render(
-      <TypeFormField sdk={sdk as ConfigAppSDK & FieldAppSDK} />,
+      <SDKContext.Provider value={{ sdk }}>
+        <TypeFormField sdk={sdk as ConfigAppSDK & FieldAppSDK} />
+      </SDKContext.Provider>,
       document.getElementById('root')
     );
   }

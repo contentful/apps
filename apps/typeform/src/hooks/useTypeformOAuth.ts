@@ -127,11 +127,14 @@ export function useTypeformOAuth(sdk: OAuthSDK) {
 
       const { authorizationUrl } = JSON.parse(actionCall.response.body).body;
 
-      popupRef.current = window.open(
+      const popUp = window.open(
         authorizationUrl,
         'Typeform Contentful',
         'left=150,top=10,width=800,height=900'
       );
+
+      if (!popUp) throw Error('Could not open window');
+      else popupRef.current = popUp;
     } catch (e) {
       console.error('Failed to initiate the OAuth flow:', e);
       sdk.notifier.error('Failed to initiate the Typeform OAuth flow. Please try again.');
