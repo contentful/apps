@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchEntriesWithBatching,
   getEntryFieldValue,
+  getEntryUrl,
   mapContentTypePropsToFields,
   processEntriesInBatches,
   getFieldDisplayValue,
   isCheckboxAllowed,
 } from '../../../src/locations/Page/utils/entryUtils';
-import { ContentTypeField } from '../../../src/locations/Page/types';
+import { ContentTypeField, Entry } from '../../../src/locations/Page/types';
 import { ContentTypeProps, EntryProps } from 'contentful-management';
 import { mockSdk } from '../../mocks';
 
@@ -29,6 +30,26 @@ const createTestContentType = (fields: any[]): ContentTypeProps => ({
 });
 
 describe('entryUtils', () => {
+  describe('getEntryUrl', () => {
+    const entry: Entry = {
+      sys: {
+        id: 'entry-1',
+        contentType: { sys: { id: 'building' } },
+        version: 1,
+      },
+      fields: {},
+    };
+
+    it('uses the web app hostname for the entry link', () => {
+      expect(getEntryUrl(entry, 'space-1', 'master', 'app.eu.contentful.com')).toBe(
+        'https://app.eu.contentful.com/spaces/space-1/environments/master/entries/entry-1'
+      );
+      expect(getEntryUrl(entry, 'space-1', 'staging', 'app.contentful.com')).toBe(
+        'https://app.contentful.com/spaces/space-1/environments/staging/entries/entry-1'
+      );
+    });
+  });
+
   describe('getEntryFieldValue', () => {
     const defaultLocale = 'en-US';
     const field = { id: 'testField', locale: 'en-US' };
