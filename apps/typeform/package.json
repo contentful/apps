@@ -52,9 +52,9 @@
     "upload": "contentful-app-scripts upload --bundle-dir ./build",
     "upsert-actions": "contentful-app-scripts upsert-actions --ci --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
     "build:functions": "contentful-app-scripts build-functions --ci",
-    "upload:app-dev": "contentful-app-scripts upload --bundle-dir ./build --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
-    "deploy:sync-dev": "aws s3 sync ./build ${STATIC_DEV_S3_BASE}/typeform-dev && aws cloudfront create-invalidation --distribution-id $TYPEFORM_TEST_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
-    "deploy:dev": "npm run build && npm run upload:app-dev && npm run upsert-actions && npm run deploy:sync-dev"
+    "upload:app-test": "contentful-app-scripts upload --bundle-dir ./build --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
+    "deploy:sync-test": "aws s3 sync ./build ${STATIC_DEV_S3_BASE}/typeform-dev && aws cloudfront create-invalidation --distribution-id $TYPEFORM_TEST_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
+    "deploy:test": "npm run build && npm run upload:app-test && npm run upsert-actions && npm run deploy:sync-test"
   },
   "eslintConfig": {
     "extends": "react-app"
