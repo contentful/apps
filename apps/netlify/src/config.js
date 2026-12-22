@@ -6,7 +6,6 @@ const readCsvParam = (csv) =>
 
 export function configToParameters(config) {
   const flat = {
-    notificationHookIds: config.netlifyHookIds,
     ...config.sites.reduce((acc, site) => {
       const result = {
         buildHookIds: (acc.buildHookIds || []).concat([site.buildHookId]),
@@ -71,7 +70,6 @@ export function parametersToConfig(parameters) {
   const events = parameters.events || {};
 
   return {
-    netlifyHookIds: readCsvParam(parameters.notificationHookIds),
     sites: buildHookIds.map((buildHookId, i) => {
       const selectedContentTypes =
         events[buildHookId]?.cts === '*'
