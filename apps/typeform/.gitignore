@@ -1,3 +1,4 @@
 .envrc
 build/
 node_modules/
+coverage/
