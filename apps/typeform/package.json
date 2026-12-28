@@ -7,22 +7,23 @@
   "private": true,
   "main": "build/index.html",
   "devDependencies": {
+    "@contentful/app-scripts": "^2.3.0",
+    "@contentful/node-apps-toolkit": "^3.11.1",
+    "@tsconfig/recommended": "1.0.8",
     "@types/react": "^16.9.23",
     "@types/react-dom": "^16.9.5",
     "cross-env": "^7.0.3",
     "react-test-renderer": "^17.0.2",
     "sass": "^1.26.2",
-    "typescript": "^3.8.3",
-    "@contentful/app-scripts": "^2.3.0",
-    "@contentful/node-apps-toolkit": "^3.11.1",
-    "@tsconfig/recommended": "1.0.8"
+    "typescript": "^3.8.3"
   },
   "dependencies": {
     "@contentful/app-scripts": "^2.3.0",
-    "@contentful/app-sdk": "4.23.0",
+    "@contentful/app-sdk": "^4.29.1",
     "@contentful/f36-components": "^4.70.0",
     "@contentful/f36-icons": "^4.29.0",
     "@contentful/f36-tokens": "^4.0.5",
+    "@contentful/react-apps-toolkit": "^3.0.1",
     "@emotion/css": "^11.13.0",
     "@testing-library/react": "^10.0.1",
     "@typeform/embed-react": "^4.0.0",
@@ -51,13 +52,9 @@
     "upload": "contentful-app-scripts upload --bundle-dir ./build",
     "upsert-actions": "contentful-app-scripts upsert-actions --ci --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
     "build:functions": "contentful-app-scripts build-functions --ci",
-    "upload:app-dev": "contentful-app-scripts upload --bundle-dir ./build --organization-id 6xdLsz6lCsk0yPOccSsDK7 --definition-id 2tw238ToHOjGSey4adTVy6 --token $CONTENTFUL_ACCESS_TOKEN",
-    "deploy:sync-dev": "aws s3 sync ./build ${STATIC_S3_BASE}/typeform-dev/dev && aws cloudfront create-invalidation --distribution-id $TYPEFORM_TEST_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
-    "deploy:dev": "npm run build && npm run upload:app-dev && npm run deploy:sync-dev",
-    "upload:app-prod": "contentful-app-scripts upload --ci --bundle-dir ./build --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_CMA_TOKEN",
-    "deploy:sync-prod": "aws s3 sync ./build ${STATIC_S3_BASE}/typeform && aws cloudfront create-invalidation --distribution-id $TYPEFORM_PROD_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
-    "deploy:prod": "npm run build && npm run upload:app-prod && npm run deploy:sync-prod",
-    "deploy": "npm run deploy:prod"
+    "upload:app-test": "contentful-app-scripts upload --bundle-dir ./build --organization-id $CONTENTFUL_ORG_ID --definition-id $CONTENTFUL_APP_DEF_ID --token $CONTENTFUL_ACCESS_TOKEN",
+    "deploy:sync-test": "aws s3 sync ./build ${STATIC_DEV_S3_BASE}/typeform-dev && aws cloudfront create-invalidation --distribution-id $TYPEFORM_TEST_CLOUDFRONT_DIST_ID --paths \"/*\" > /dev/null 2>&1",
+    "deploy:test": "npm run build && npm run upload:app-test && npm run upsert-actions && npm run deploy:sync-test"
   },
   "eslintConfig": {
     "extends": "react-app"
