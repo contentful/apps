@@ -7,7 +7,7 @@ import { Button, ValidationMessage } from '@contentful/f36-components';
 
 import { messageToState } from './message-processor';
 
-import { EVENT_BUILD_STARTED, EVENT_BUILD_FAILED, NETLIFY_BUILD_ACTION_ID } from '../constants';
+import { EVENT_BUILD_STARTED, EVENT_BUILD_FAILED } from '../constants';
 
 const styles = {
   info: css({
