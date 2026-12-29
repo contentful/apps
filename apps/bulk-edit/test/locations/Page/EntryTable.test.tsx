@@ -6,6 +6,8 @@ import { ContentTypeField, Entry } from '../../../src/locations/Page/types';
 import { ContentTypeProps } from 'contentful-management';
 import { isCheckboxAllowed } from '../../../src/locations/Page/utils/entryUtils';
 
+const { measureElement } = vi.hoisted(() => ({ measureElement: vi.fn() }));
+
 // Mock the virtualizer to render all items in tests
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: () => ({
@@ -14,6 +16,7 @@ vi.mock('@tanstack/react-virtual', () => ({
       { index: 1, start: 50, size: 50, end: 100 },
     ],
     getTotalSize: () => 100,
+    measureElement,
   }),
 }));
 
@@ -142,6 +145,36 @@ const mockContentType: ContentTypeProps = {
 } as ContentTypeProps;
 
 describe('EntryTable', () => {
+  it('lets the virtualizer measure each row, so rows of different heights are sized correctly', () => {
+    measureElement.mockClear();
+    render(
+      <EntryTable
+        entries={mockEntries}
+        fields={mockFields}
+        contentType={mockContentType}
+        spaceId="space-1"
+        environmentId="env-1"
+        defaultLocale="en-US"
+        activePage={0}
+        totalEntries={2}
+        itemsPerPage={15}
+        onPageChange={() => {}}
+        onItemsPerPageChange={() => {}}
+        pageSizeOptions={[15, 50, 100]}
+      />
+    );
+
+    const dataRows = screen
+      .getAllByRole('row')
+      .filter((row) => row.getAttribute('data-index') !== null);
+
+    // The virtualizer finds each row by its data-index and measures that element.
+    expect(dataRows.map((row) => row.getAttribute('data-index'))).toEqual(['0', '1']);
+    for (const row of dataRows) {
+      expect(measureElement).toHaveBeenCalledWith(row);
+    }
+  });
+
   it('renders all fields in the table header', () => {
     render(
       <EntryTable
