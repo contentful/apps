@@ -60,7 +60,7 @@ export function configToParameters(config) {
 
 export function parametersToConfig(parameters) {
   parameters = parameters || {};
-  
+
   const buildHookIds = readCsvParam(parameters.buildHookIds);
   const names = readCsvParam(parameters.names);
   const siteIds = readCsvParam(parameters.siteIds);
