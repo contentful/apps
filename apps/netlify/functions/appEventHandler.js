@@ -30,7 +30,7 @@ export const handler = async (event, context) => {
   );
 
   if (buildHookIds.length === 0) {
-    throw new Error('Missing build hook');
+    return;
   }
 
   // fire all build hooks as there might be multiple

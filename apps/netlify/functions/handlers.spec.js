@@ -60,11 +60,24 @@ describe('functions', () => {
       expect(fetch).toHaveBeenCalledWith(netlifyUrl(hookId), { method: 'POST' });
     });
 
-    it('fails when no hook is configured for the content type', async () => {
-      await expect(appEventHandler(entryEvent('unknown'), context)).rejects.toThrow(
-        'Missing build hook'
-      );
+    it('does nothing when no hook is configured for the content type', async () => {
+      await expect(appEventHandler(entryEvent('unknown'), context)).resolves.toBeUndefined();
       expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('fails when the installation has no build hook parameters', async () => {
+      await expect(
+        appEventHandler(entryEvent('post'), { appInstallationParameters: {} })
+      ).rejects.toThrow('Missing build hook parameters in app installation');
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('fails when Netlify rejects a configured build hook', async () => {
+      fetch.mockResolvedValue({ ok: false, status: 404 });
+
+      await expect(appEventHandler(entryEvent('post'), context)).rejects.toThrow(
+        'Netlify build hook responded with status 404'
+      );
     });
 
     it('fails for unsupported entity types', async () => {
