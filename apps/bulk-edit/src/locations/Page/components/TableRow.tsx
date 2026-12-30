@@ -42,13 +42,6 @@ interface TableRowProps {
   focusRange: FocusRange | null;
   onCellFocus: (position: FocusPosition) => void;
   referenceDisplayValues: Record<string, string>;
-  /**
-   * The virtualizer's `measureElement`. It reads the row's real height from the DOM, so rows that
-   * wrap onto several lines are sized correctly instead of at the estimated height.
-   */
-  measureRef?: (node: HTMLTableRowElement | null) => void;
-  /** The row's index in the virtualized list. The virtualizer reads it from `data-index`. */
-  virtualIndex?: number;
 }
 
 export const TableRow: React.FC<TableRowProps> = ({
@@ -66,8 +59,6 @@ export const TableRow: React.FC<TableRowProps> = ({
   focusRange,
   onCellFocus,
   referenceDisplayValues,
-  measureRef,
-  virtualIndex,
 }) => {
   const status = getStatusFromEntry(entry);
   const statusColor = getStatusColor(status);
@@ -83,8 +74,10 @@ export const TableRow: React.FC<TableRowProps> = ({
     );
   };
 
+  const entryTitle = getEntryTitle(entry, contentType, defaultLocale);
+
   return (
-    <Table.Row key={entry.sys.id} ref={measureRef} data-index={virtualIndex}>
+    <Table.Row key={entry.sys.id} style={rowStyles.row}>
       <Table.Cell
         testId="display-name-cell"
         style={getCellStyleForColumn(rowStyles.displayNameCell, DISPLAY_NAME_COLUMN)}
@@ -101,8 +94,10 @@ export const TableRow: React.FC<TableRowProps> = ({
           testId="entry-link"
           icon={<ArrowSquareOutIcon />}
           alignIcon="end"
-          tabIndex={-1}>
-          {getEntryTitle(entry, contentType, defaultLocale)}
+          tabIndex={-1}
+          title={entryTitle}
+          style={rowStyles.displayNameLink}>
+          <span style={rowStyles.displayNameText}>{entryTitle}</span>
         </TextLink>
       </Table.Cell>
       <Table.Cell

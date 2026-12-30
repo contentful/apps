@@ -5,8 +5,7 @@ import { EntryTable } from '../../../src/locations/Page/components/EntryTable';
 import { ContentTypeField, Entry } from '../../../src/locations/Page/types';
 import { ContentTypeProps } from 'contentful-management';
 import { isCheckboxAllowed } from '../../../src/locations/Page/utils/entryUtils';
-
-const { measureElement } = vi.hoisted(() => ({ measureElement: vi.fn() }));
+import { ESTIMATED_ROW_HEIGHT } from '../../../src/locations/Page/utils/constants';
 
 // Mock the virtualizer to render all items in tests
 vi.mock('@tanstack/react-virtual', () => ({
@@ -16,7 +15,6 @@ vi.mock('@tanstack/react-virtual', () => ({
       { index: 1, start: 50, size: 50, end: 100 },
     ],
     getTotalSize: () => 100,
-    measureElement,
   }),
 }));
 
@@ -145,11 +143,24 @@ const mockContentType: ContentTypeProps = {
 } as ContentTypeProps;
 
 describe('EntryTable', () => {
-  it('lets the virtualizer measure each row, so rows of different heights are sized correctly', () => {
-    measureElement.mockClear();
+  it('gives every row the fixed height the virtualizer assumes, so it never corrects the scroll mid-scroll', () => {
+    const longTitleEntries = [
+      {
+        ...mockEntries[0],
+        fields: {
+          ...mockEntries[0].fields,
+          displayName: {
+            'en-US':
+              'A very long entry title that would otherwise wrap onto several lines of the table',
+          },
+        },
+      },
+      mockEntries[1],
+    ] as Entry[];
+
     render(
       <EntryTable
-        entries={mockEntries}
+        entries={longTitleEntries}
         fields={mockFields}
         contentType={mockContentType}
         spaceId="space-1"
@@ -164,15 +175,26 @@ describe('EntryTable', () => {
       />
     );
 
-    const dataRows = screen
-      .getAllByRole('row')
-      .filter((row) => row.getAttribute('data-index') !== null);
-
-    // The virtualizer finds each row by its data-index and measures that element.
-    expect(dataRows.map((row) => row.getAttribute('data-index'))).toEqual(['0', '1']);
-    for (const row of dataRows) {
-      expect(measureElement).toHaveBeenCalledWith(row);
+    const displayNameCells = screen.getAllByTestId('display-name-cell');
+    expect(displayNameCells).toHaveLength(2);
+    for (const cell of displayNameCells) {
+      const row = cell.closest('tr') as HTMLTableRowElement;
+      expect(row.style.height).toBe(`${ESTIMATED_ROW_HEIGHT}px`);
+      // Rows are no longer measured, so nothing reads their height back from the DOM.
+      expect(row.getAttribute('data-index')).toBeNull();
+      expect(cell.style.whiteSpace).toBe('nowrap');
     }
+
+    // A long title is cut off with an ellipsis and stays readable on hover.
+    const longTitleLink = screen.getAllByTestId('entry-link')[0];
+    expect(longTitleLink.getAttribute('title')).toBe(
+      'A very long entry title that would otherwise wrap onto several lines of the table'
+    );
+    const longTitleText = screen.getByText(
+      'A very long entry title that would otherwise wrap onto several lines of the table'
+    );
+    expect(longTitleLink.contains(longTitleText)).toBe(true);
+    expect(longTitleText.style.textOverflow).toBe('ellipsis');
   });
 
   it('renders all fields in the table header', () => {

@@ -301,6 +301,12 @@ const Page = () => {
   // Fetch entries when pagination, sorting, or content type changes
   // ------------------------------------------------------------
   useEffect(() => {
+    // Set when the inputs change again before this fetch finishes. A stale fetch stops requesting
+    // pages and never writes its results, so an older, slower fetch (for example the full list of a
+    // large content type) cannot overwrite the results of a newer search or page change.
+    let cancelled = false;
+    const isCancelled = () => cancelled;
+
     const fetchEntries = async (): Promise<void> => {
       if (fields.length === 0 || !currentContentType) {
         return;
@@ -332,8 +338,10 @@ const Page = () => {
         const { entries, total } = await fetchEntriesWithBatching(
           sdk,
           baseQuery,
-          BATCH_FETCHING.DEFAULT_BATCH_SIZE
+          BATCH_FETCHING.DEFAULT_BATCH_SIZE,
+          isCancelled
         );
+        if (cancelled) return;
 
         const statusFilteredEntries = shouldClientFilter
           ? filterEntriesByStatus(entries, statusLabels)
@@ -352,13 +360,18 @@ const Page = () => {
           setTotalEntries(total);
         }
       } catch (e) {
+        if (cancelled) return;
         setEntries([]);
         setTotalEntries(0);
       } finally {
-        setEntriesLoading(false);
+        // The newer fetch owns the loading state now.
+        if (!cancelled) setEntriesLoading(false);
       }
     };
     void fetchEntries();
+    return () => {
+      cancelled = true;
+    };
   }, [
     sdk,
     activePage,
