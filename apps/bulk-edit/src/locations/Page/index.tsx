@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -69,6 +69,8 @@ const Page = () => {
   const [contentTypeLoading, setContentTypeLoading] = useState(true);
   const [entries, setEntries] = useState<EntryProps[]>([]);
   const [entriesLoading, setEntriesLoading] = useState(true);
+  // Id of the latest entries fetch that actually started. Only that fetch may clear entriesLoading.
+  const latestEntriesFetchId = useRef(0);
   const [fields, setFields] = useState<ContentTypeField[]>([]);
   const [activePage, setActivePage] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(PAGE_SIZE_OPTIONS[0] as number);
@@ -311,6 +313,7 @@ const Page = () => {
       if (fields.length === 0 || !currentContentType) {
         return;
       }
+      const fetchId = ++latestEntriesFetchId.current;
       setEntriesLoading(true);
       try {
         const displayField =
@@ -364,8 +367,10 @@ const Page = () => {
         setEntries([]);
         setTotalEntries(0);
       } finally {
-        // The newer fetch owns the loading state now.
-        if (!cancelled) setEntriesLoading(false);
+        // A newer fetch owns the loading state, so only the latest fetch that started clears it.
+        // That includes a cancelled one when the effect re-ran but returned early (for example when
+        // the content type failed to load or has no fields), so the spinner never stays up.
+        if (fetchId === latestEntriesFetchId.current) setEntriesLoading(false);
       }
     };
     void fetchEntries();
