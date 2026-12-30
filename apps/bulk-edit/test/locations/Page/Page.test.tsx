@@ -46,6 +46,7 @@ vi.mock('@tanstack/react-virtual', () => ({
       { index: 1, start: 50, size: 50, end: 100 },
     ],
     getTotalSize: () => 100,
+    measureElement: () => {},
   }),
 }));
 
