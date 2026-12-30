@@ -305,11 +305,13 @@ export async function processEntriesInBatches(
   return results;
 }
 
-// Fetch entries in batches to avoid response size limits
+// Fetch entries in batches to avoid response size limits.
+// `isCancelled` is checked before each batch, so a fetch nobody needs anymore stops requesting pages.
 export async function fetchEntriesWithBatching(
   sdk: any,
   query: QueryOptions,
-  batchSize: number
+  batchSize: number,
+  isCancelled: () => boolean = () => false
 ): Promise<{ entries: EntryProps[]; total: number }> {
   const allEntries: EntryProps[] = [];
   const { skip, limit } = query;
@@ -317,7 +319,7 @@ export async function fetchEntriesWithBatching(
   let total = 0;
   let hasMore = true;
 
-  while (hasMore) {
+  while (hasMore && !isCancelled()) {
     try {
       const batchQuery = {
         ...query,
@@ -356,7 +358,7 @@ export async function fetchEntriesWithBatching(
           console.warn(
             `Response size limit hit, reducing batch size from ${batchSize} to ${newBatchSize}`
           );
-          return fetchEntriesWithBatching(sdk, query, newBatchSize);
+          return fetchEntriesWithBatching(sdk, query, newBatchSize, isCancelled);
         } else {
           throw new Error(
             'Unable to fetch entries: response size too large even with minimal batch size'

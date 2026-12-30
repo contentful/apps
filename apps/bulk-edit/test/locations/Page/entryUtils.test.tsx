@@ -546,6 +546,26 @@ describe('entryUtils', () => {
       expect(mockSdk.cma.entry.getMany).toHaveBeenCalledTimes(2);
     });
 
+    it('stops requesting batches once the fetch is cancelled', async () => {
+      let cancelled = false;
+      mockSdk.cma.entry.getMany.mockImplementation(async () => {
+        // The caller loses interest while the first batch is in flight.
+        cancelled = true;
+        return {
+          items: Array.from({ length: 100 }, (_, i) => ({
+            sys: { id: `entry-${i}`, type: 'Entry' },
+            fields: { title: { 'en-US': `Entry ${i}` } },
+          })),
+          total: 5000,
+        };
+      });
+
+      const query = { content_type: 'test-content-type', skip: 0 };
+      await fetchEntriesWithBatching(mockSdk, query, 100, () => cancelled);
+
+      expect(mockSdk.cma.entry.getMany).toHaveBeenCalledTimes(1);
+    });
+
     it('should handle empty results', async () => {
       mockSdk.cma.entry.getMany.mockResolvedValueOnce({
         items: [],

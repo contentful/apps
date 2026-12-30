@@ -46,6 +46,7 @@ vi.mock('@tanstack/react-virtual', () => ({
       { index: 1, start: 50, size: 50, end: 100 },
     ],
     getTotalSize: () => 100,
+    measureElement: () => {},
   }),
 }));
 
@@ -437,6 +438,44 @@ describe('Client-side filtering regressions', () => {
       },
       { timeout: 10000 }
     );
+  }, 15000);
+
+  it('keeps search results when an older, slower fetch finishes after the search', async () => {
+    let finishFirstFetch: (value: unknown) => void = () => {};
+    const firstFetch = new Promise((resolve) => {
+      finishFirstFetch = resolve;
+    });
+
+    // The first, unfiltered fetch is slow. Every search fetch answers right away with one entry.
+    mockSdk.cma.entry.getMany = vi
+      .fn()
+      .mockImplementation(({ query }) =>
+        query.query
+          ? Promise.resolve(getManyEntries([condoAEntry2]))
+          : firstFetch.then(() => getManyEntries([condoAEntry1, condoAEntry2]))
+      );
+
+    render(<Page />);
+
+    await waitFor(() => {
+      expect(mockSdk.cma.entry.getMany).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'two' } });
+
+    await waitFor(
+      () => {
+        expect(screen.getAllByText('Building two').length).toBeGreaterThan(0);
+      },
+      { timeout: 10000 }
+    );
+
+    // The old fetch answers last. Its results must not replace the search results.
+    finishFirstFetch(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.queryAllByText('Building one')).toHaveLength(0);
+    expect(screen.getAllByText('Building two').length).toBeGreaterThan(0);
   }, 15000);
 
   it('separates changed and published entries client-side after status selection', async () => {

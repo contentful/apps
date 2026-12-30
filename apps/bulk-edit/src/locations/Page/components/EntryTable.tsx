@@ -102,7 +102,9 @@ export const EntryTable: React.FC<EntryTableProps> = ({
   const rowVirtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => scrollContainerRef.current,
-    estimateSize: () => ESTIMATED_ROW_HEIGHT, // Estimated row height in pixels
+    // Only the first guess: each rendered row reports its real height through `measureElement`
+    // (see TableRow), because rows wrap onto several lines and are not all the same height.
+    estimateSize: () => ESTIMATED_ROW_HEIGHT,
     overscan: 10, // Extra rows rendered for smooth scrolling
   });
 
@@ -335,6 +337,8 @@ export const EntryTable: React.FC<EntryTableProps> = ({
                     focusRange={focusRange}
                     onCellFocus={(position) => focusCell(position)}
                     referenceDisplayValues={referenceDisplayValues}
+                    measureRef={rowVirtualizer.measureElement}
+                    virtualIndex={virtualRow.index}
                   />
                 );
               })}

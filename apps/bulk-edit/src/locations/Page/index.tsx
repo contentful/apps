@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -69,6 +69,8 @@ const Page = () => {
   const [contentTypeLoading, setContentTypeLoading] = useState(true);
   const [entries, setEntries] = useState<EntryProps[]>([]);
   const [entriesLoading, setEntriesLoading] = useState(true);
+  // Id of the latest entries fetch that actually started. Only that fetch may clear entriesLoading.
+  const latestEntriesFetchId = useRef(0);
   const [fields, setFields] = useState<ContentTypeField[]>([]);
   const [activePage, setActivePage] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(PAGE_SIZE_OPTIONS[0] as number);
@@ -301,10 +303,17 @@ const Page = () => {
   // Fetch entries when pagination, sorting, or content type changes
   // ------------------------------------------------------------
   useEffect(() => {
+    // Set when the inputs change again before this fetch finishes. A stale fetch stops requesting
+    // pages and never writes its results, so an older, slower fetch (for example the full list of a
+    // large content type) cannot overwrite the results of a newer search or page change.
+    let cancelled = false;
+    const isCancelled = () => cancelled;
+
     const fetchEntries = async (): Promise<void> => {
       if (fields.length === 0 || !currentContentType) {
         return;
       }
+      const fetchId = ++latestEntriesFetchId.current;
       setEntriesLoading(true);
       try {
         const displayField =
@@ -332,8 +341,10 @@ const Page = () => {
         const { entries, total } = await fetchEntriesWithBatching(
           sdk,
           baseQuery,
-          BATCH_FETCHING.DEFAULT_BATCH_SIZE
+          BATCH_FETCHING.DEFAULT_BATCH_SIZE,
+          isCancelled
         );
+        if (cancelled) return;
 
         const statusFilteredEntries = shouldClientFilter
           ? filterEntriesByStatus(entries, statusLabels)
@@ -352,13 +363,20 @@ const Page = () => {
           setTotalEntries(total);
         }
       } catch (e) {
+        if (cancelled) return;
         setEntries([]);
         setTotalEntries(0);
       } finally {
-        setEntriesLoading(false);
+        // A newer fetch owns the loading state, so only the latest fetch that started clears it.
+        // That includes a cancelled one when the effect re-ran but returned early (for example when
+        // the content type failed to load or has no fields), so the spinner never stays up.
+        if (fetchId === latestEntriesFetchId.current) setEntriesLoading(false);
       }
     };
     void fetchEntries();
+    return () => {
+      cancelled = true;
+    };
   }, [
     sdk,
     activePage,
