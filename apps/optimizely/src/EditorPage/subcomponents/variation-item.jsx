@@ -144,7 +144,11 @@ export default function VariationItem(props) {
         <React.Fragment>
           <Subheading className={styles.variationTitle}>
             {variation.key}{' '}
-            <small>({getPercentOfTraffic(props.isFx, variation)}% of traffic)</small>
+            <small>
+              {props.experimentType === 'contextual_multi_armed_bandit'
+                ? '(automatic traffic distribution)'
+                : `(${getPercentOfTraffic(props.isFx, variation)}% of traffic)`}
+            </small>
           </Subheading>
           {variation.description && (
             <Paragraph className={styles.variationDescription}>
@@ -190,6 +194,7 @@ export default function VariationItem(props) {
 VariationItem.propTypes = {
   isFx: PropTypes.bool,
   variation: PropTypes.object,
+  experimentType: PropTypes.string,
   experimentResults: PropTypes.object,
   sys: PropTypes.object,
   onCreateVariation: PropTypes.func,
