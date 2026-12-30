@@ -194,8 +194,14 @@ export const getEntryTitle = (
   return String(value);
 };
 
-export const getEntryUrl = (entry: Entry, spaceId: string, environmentId: string): string => {
-  return `https://app.contentful.com/spaces/${spaceId}/environments/${environmentId}/entries/${entry.sys.id}`;
+export const getEntryUrl = (
+  entry: Entry,
+  spaceId: string,
+  environmentId: string,
+  webAppHostname: string
+): string => {
+  const path = `/spaces/${spaceId}/environments/${environmentId}/entries/${entry.sys.id}`;
+  return `https://${webAppHostname}${path}`;
 };
 
 export const isCheckboxAllowed = (field: ContentTypeField): boolean => {

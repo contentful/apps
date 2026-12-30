@@ -33,6 +33,7 @@ interface TableRowProps {
   contentType: ContentTypeProps;
   spaceId: string;
   environmentId: string;
+  webAppHostname: string;
   defaultLocale: string;
   rowCheckboxes: Record<string, boolean>;
   onCellCheckboxChange: (columnId: string, checked: boolean) => void;
@@ -57,6 +58,7 @@ export const TableRow: React.FC<TableRowProps> = ({
   contentType,
   spaceId,
   environmentId,
+  webAppHostname,
   defaultLocale,
   rowCheckboxes,
   onCellCheckboxChange,
@@ -95,7 +97,7 @@ export const TableRow: React.FC<TableRowProps> = ({
         data-row={rowIndex}
         data-column={DISPLAY_NAME_INDEX}>
         <TextLink
-          href={getEntryUrl(entry, spaceId, environmentId)}
+          href={getEntryUrl(entry, spaceId, environmentId, webAppHostname)}
           target="_blank"
           rel="noopener noreferrer"
           testId="entry-link"
