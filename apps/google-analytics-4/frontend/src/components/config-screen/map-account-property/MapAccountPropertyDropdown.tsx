@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
 import { Stack, Select, TextLink, Paragraph } from '@contentful/f36-components';
 import { ExternalLinkIcon } from '@contentful/f36-icons';
-import { AccountSummariesType, ConfigurationWarningTypes } from 'types';
+import { ConfigurationWarningTypes } from 'types';
+import { AccountSummaries } from 'apis/apiTypes';
 import { styles } from 'components/config-screen/map-account-property/MapAccountPropertyDropdown.styles';
 import {
   NO_PROPERTIES,
@@ -15,13 +15,12 @@ interface Props {
   onSelectionChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   isPropertyIdInOptions: boolean;
   selectedPropertyId: string;
-  sortedAccountSummaries: AccountSummariesType[];
+  sortedAccountSummaries: AccountSummaries;
   originalPropertyId: string;
 }
 
-const getIdOnly = (unformattedId: string) => {
-  return unformattedId.split('/')[1];
-};
+// "properties/123" -> "123"
+const getIdOnly = (unformattedId: string) => unformattedId.split('/').pop() ?? unformattedId;
 
 const MapAccountPropertyDropdown = (props: Props) => {
   const {
@@ -32,26 +31,16 @@ const MapAccountPropertyDropdown = (props: Props) => {
     originalPropertyId,
   } = props;
 
-  const [warningType, setWarningType] = useState<ConfigurationWarningTypes>(WarningTypes.Empty);
-  const [tooltipContent, setTooltipContent] = useState<string>('');
-
-  useEffect(() => {
-    let content = '';
-
-    if (selectedPropertyId === originalPropertyId && !isPropertyIdInOptions) {
-      setWarningType(WarningTypes.Error);
-      content += getPropertyDeletedMsg(getIdOnly(originalPropertyId));
-    }
-
-    if (!content) {
-      setWarningType('');
-    }
-
-    setTooltipContent(content);
-  }, [selectedPropertyId, originalPropertyId, isPropertyIdInOptions]);
-
-  const selectionValue =
-    selectedPropertyId === originalPropertyId && !isPropertyIdInOptions ? '' : selectedPropertyId;
+  // Nothing saved yet means nothing can have been deleted
+  const isDeleted =
+    Boolean(originalPropertyId) &&
+    selectedPropertyId === originalPropertyId &&
+    !isPropertyIdInOptions;
+  const warningType: ConfigurationWarningTypes = isDeleted
+    ? WarningTypes.Error
+    : WarningTypes.Empty;
+  const tooltipContent = isDeleted ? getPropertyDeletedMsg(getIdOnly(originalPropertyId)) : '';
+  const selectionValue = isDeleted ? '' : selectedPropertyId;
 
   return (
     <>
@@ -63,11 +52,11 @@ const MapAccountPropertyDropdown = (props: Props) => {
               testId="accountPropertyDropdown"
               value={selectionValue}
               onChange={onSelectionChange}
-              isInvalid={warningType === WarningTypes.Error}>
+              isInvalid={isDeleted}>
               <Select.Option key="empty option" value="" isDisabled>
                 Select a property...
               </Select.Option>
-              {sortedAccountSummaries.map((accountSummary: AccountSummariesType) => (
+              {sortedAccountSummaries.map((accountSummary) => (
                 <optgroup
                   label={`${accountSummary.displayName} (${getIdOnly(accountSummary.account)})`}
                   key={accountSummary.account}>
@@ -81,10 +70,10 @@ const MapAccountPropertyDropdown = (props: Props) => {
             </Select>
           </Stack>
           <Paragraph marginTop="spacingM" className={styles.helpText}>
-            If you don't see a property in the dropdown, make sure the Google service account
-            installed above has been given "viewer" access to it in Google Analytics. <em>Note:</em>{' '}
-            Only Google Analytics 4 properties are listed; Google "Universal Analytics" properties
-            are not supported. See{' '}
+            If you don't see a property in the dropdown, make sure the Google account connected
+            above has "viewer" access to it in Google Analytics. <em>Note:</em> Only Google
+            Analytics 4 properties are listed; Google "Universal Analytics" properties are not
+            supported. See{' '}
             <TextLink
               href="https://support.google.com/analytics/answer/10759417"
               target="_blank"

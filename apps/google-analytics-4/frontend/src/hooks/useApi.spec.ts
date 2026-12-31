@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import React, { FunctionComponent } from 'react';
-import { mockCma, mockSdk, validServiceKeyId } from '../../test/mocks';
+import { mockCma, mockSdk } from '../../test/mocks';
 import { Api } from '../apis/api';
 import { useApi } from './useApi';
 import { vi } from 'vitest';
@@ -20,33 +20,27 @@ const renderTestComponent = (componentFn: FunctionComponent) => {
 describe('useApi', () => {
   it('provides an Api instance to children', () => {
     renderTestComponent(() => {
-      const api = useApi(validServiceKeyId);
+      const api = useApi();
       testFn(api);
       return null;
     });
     expect(testFn).toHaveBeenCalledWith(expect.any(Api));
   });
 
-  describe('when keys are not passed but they exist in sdk.parameters', () => {
-    let originalParameters = mockCma.parameters;
-
-    beforeEach(() => {
-      mockSdk.parameters.installation = {
-        serviceAccountKeyId: validServiceKeyId,
-      };
-    });
-
-    afterEach(() => {
-      mockSdk.parameters = originalParameters;
-    });
-
-    it('provides an Api instance to children', () => {
-      renderTestComponent(() => {
-        const api = useApi();
-        testFn(api);
-        return null;
-      });
-      expect(testFn).toHaveBeenCalledWith(expect.any(Api));
-    });
+  it('throws a clear error when the app id is missing', () => {
+    const original = mockSdk.ids.app;
+    (mockSdk.ids as { app?: string }).app = undefined;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(() =>
+        renderTestComponent(() => {
+          useApi();
+          return null;
+        })
+      ).toThrow(/app definition id/i);
+    } finally {
+      mockSdk.ids.app = original;
+      vi.restoreAllMocks();
+    }
   });
 });

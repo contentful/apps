@@ -2,7 +2,6 @@
 
 Contentful Marketplace App that displays real-time page-based analytics data from your organization’s Google Analytics 4 properties alongside relevant content entries.
 
-
 ## Requirements
 
 - [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4) (Note: Google's deprecated Universal Analytics is not supported in the Google Analytics 4 app)
@@ -12,7 +11,6 @@ Contentful Marketplace App that displays real-time page-based analytics data fro
 See the [Google Analytics 4 App Marketplace listing](https://contentful.com/marketplace/app/google-analytics-4) for information about how to install and use the app. Also view the two help center documentation resources below for additional information:
 
 - [Google Analytics 4 App Guide](https://www.contentful.com/help/google-analytics-4-app/)
-- [Installing a service account to use with Google Analytics 4](https://www.contentful.com/help/google-analytics-service-account-setup/)
 
 For reviewer-specific setup and validation steps for this branch, see [VALIDATION.md](./VALIDATION.md).
 
@@ -25,17 +23,73 @@ For reviewer-specific setup and validation steps for this branch, see [VALIDATIO
 
 ### Authorization
 
-- This app uses [service accounts](https://cloud.google.com/iam/docs/understanding-service-accounts) to provision access to users' analytics data. These credentials are used to fetch data from the organization's analytics account on behalf of all users
+- The app connects to Google with OAuth 2.0 (read-only `analytics.readonly` scope)
+- A space admin connects one Google account on the app configuration page; everyone using the app reads data through that connection
+- Tokens are stored and refreshed by Contentful. The app never sees refresh tokens or client secrets
 
 ### Google Analytics Data
 
-- For analytics data, the app uses Google's [Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1)
-- For API access to Google, the app uses the [Google API Client Library for JavaScript](https://github.com/google/google-api-javascript-client)
+- Account and property lists come from the [Analytics Admin API](https://developers.google.com/analytics/devguides/config/admin/v1/rest) (`v1beta`)
+- Reports come from the [Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) (`v1beta`)
+- Both are called with `fetch` from [App Functions](https://www.contentful.com/developers/docs/extensibility/app-framework/functions/)
 
-### Lambda
+### Backend
 
-- This app requires a backend to make secure API calls to the Google Analytics Data API
-- The backend runs as an AWS Lambda
+| Function               | Purpose                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `initiateOauth`        | Returns the Google consent URL                       |
+| `completeOauth`        | Exchanges the `code` and `state` from the redirect   |
+| `checkOauthStatus`     | Returns `{ connected }`                              |
+| `disconnectOauth`      | Revokes and forgets the connection                   |
+| `listAccountSummaries` | Lists accounts and properties the connection can see |
+| `runReport`            | Runs a report for one property and page slug         |
+
+The frontend calls them through app actions defined in `frontend/contentful-app-manifest.json`.
+
+### OAuth setup
+
+Uses the App Functions OAuth SDK (`context.oauthSdk`). Contentful stores the client secret and the tokens; the app never sees them.
+
+```mermaid
+sequenceDiagram
+  participant App as App iframe
+  participant Fn as App Function
+  participant G as Google
+  participant CB as Callback host (ctfapps.net)
+  App->>Fn: initiateOauth
+  Fn-->>App: authorize URL
+  App->>G: popup
+  G->>CB: redirect with code and state
+  CB->>App: postMessage to the exact app origin
+  App->>Fn: completeOauth (Functions API exchanges and stores tokens)
+```
+
+| Target       | App Definition           | App iframe origin                                           | Redirect URI                                               |
+| ------------ | ------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| `dev`        | `5eHTUt9pILTGjYk3VFE9ta` | `http://localhost:3000`                                     | `https://google-analytics-4-v2-dev.ctfapps.net/index.html` |
+| `test`       | `42yub8HtSmIclUlVBHpHHP` | `https://84c837a7-6d31-403f-a636-f0a8d5b68651.ctfcloud.net` | `https://google-analytics-4-v2-dev.ctfapps.net/index.html` |
+| `production` | `5DlxOS0KvGS1Wk362xgvbN` | `https://b922ef2b-607e-4411-9386-597b9fac89a7.ctfcloud.net` | `https://google-analytics-4-v2.ctfapps.net/index.html`     |
+
+Each target needs, outside this repository:
+
+| Piece                                                                            | Where                                                                                         |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Callback hosts `google-analytics-4-v2(-dev)`                                     | Contentful static app hosting (CloudFront in front of S3 `/apps/google-analytics-4-v2(-dev)`) |
+| CloudFront IDs `GA4_V2_DEV_CLOUDFRONT_DIST_ID`, `GA4_V2_PROD_CLOUDFRONT_DIST_ID` | CircleCI environment, for the post-deploy invalidation steps                                  |
+| Google Web client with the redirect URI above and scope `analytics.readonly`     | Google Cloud console (non-prod client for `dev` and `test`)                                   |
+| App Definition enabled for the OAuth SDK                                         | Contentful platform team                                                                      |
+| Provider config                                                                  | `npm run oauth-config -- <target>` to plan, then `--apply`                                    |
+
+Write the provider config from `frontend/`:
+
+```bash
+export CONTENTFUL_ACCESS_TOKEN=...      # personal access token, from a password manager
+npm run oauth-config -- dev             # GET and diff; writes nothing
+export GOOGLE_OAUTH_CLIENT_SECRET=...   # only needed on the first write or a token URL change
+npm run oauth-config -- dev --apply
+```
+
+Put the Google client ID in `frontend/oauth-provider-config.json`. Never commit the client secret.
 
 ## Local Development
 
@@ -64,22 +118,33 @@ npm test
 To run the tests in CI (no watch):
 
 ```sh
-npm run test-ci
+npm run test:ci
 ```
 
-### Backend (Lambda)
+### Functions
 
-The backend lives in the `lambda/` folder.
+The functions live in `frontend/functions/`.
 
-#### Secrets
-
-You will need to create a dev secrets file by running:
-
+```sh
+cd frontend
+npm run test:functions   # function specs (node)
+npm run build            # frontend + function type check + bundles in build/functions
+npm run upsert-actions   # needs CONTENTFUL_ORG_ID, CONTENTFUL_APP_DEF_ID, CONTENTFUL_ACCESS_TOKEN
+npm run invoke -- checkOauthStatusAction   # calls a deployed action; also needs CONTENTFUL_SPACE_ID
 ```
-cp lambda/config/serverless-env.dev.yml{.example,}
+
+Function specs stub `fetch` and `context.oauthSdk`; no Google credentials are needed.
+
+`npm run invoke -- <actionId> [name=value ...]` calls a deployed action in a space where the app is installed and prints the response.
+It exits non-zero when the function returns `{ errors }`.
+Action ids are in `contentful-app-manifest.json`, for example:
+
+```sh
+npm run invoke -- listAccountSummariesAction
+npm run invoke -- runReportAction slug=/blog/my-post startDate=7daysAgo endDate=today
 ```
 
-Once this git-ignored file is present, get the Google Analytics app signing secret key out of our Team Integration's 1password vault and replace `<APP_SIGNING_KEY_GOES_HERE>` with the secret.
+`disconnectOauthAction` revokes the space's Google connection.
 
 ### Available Scripts
 
@@ -89,11 +154,12 @@ In the project directory, you can run:
 
 #### `npm start`
 
-Creates or updates your app definition in Contentful, and runs the app in development mode.
-Open your app to view it in the browser.
+Serves the frontend with Vite on `http://localhost:3000`.
+Set that URL as the frontend of a development app definition to load it in Contentful.
+The page reloads when you make edits.
 
-The page will reload if you make edits.
-You will also see any lint errors in the console.
+App functions do not run locally.
+The local frontend calls the functions deployed to that definition, so deploy them first (see [Functions](#functions)).
 
 #### `npm run build`
 
@@ -120,25 +186,3 @@ For this command to work, the following environment variables must be set:
 - `CONTENTFUL_ORG_ID` - The ID of your organization
 - `CONTENTFUL_APP_DEF_ID` - The ID of the app to which to add the bundle
 - `CONTENTFUL_ACCESS_TOKEN` - A personal [access token](https://www.contentful.com/developers/docs/references/content-management-api/#/reference/personal-access-tokens)
-
-### Docker
-
-`DynamoDB` has been added as a resource, developing locally has been configured to use `Docker` & `Docker Compose`.
-
-To get started, use the following command in the root of the `lambda` directory:
-
-`make go`
-
-This will launch a local `DynamoDB` instance, as well as a development instance of the `lambda` with mounted volumes for nodemon changes to be picked up on save.
-
-To clean up resources after development, run:
-
-`make clean`
-
-Docker compose can also be used with a familiar command set:
-
-`docker compose up --build` will start services with flowing logs output
-
-`docker compose down` will stop all running instances of images
-
-`docker system prune -a` will remove all allocated memory for docker resources (should be last option for troubleshooting)

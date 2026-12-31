@@ -1,0 +1,34 @@
+{
+  "$comment": "Functions OAuth provider config per target. Applied by `npm run oauth-config -- <target> --apply`. Never put the client secret here: it is read from GOOGLE_OAUTH_CLIENT_SECRET only when a write needs it.",
+  "shared": {
+    "tokenScope": "SpaceEnv",
+    "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+    "tokenUrl": "https://oauth2.googleapis.com/token",
+    "refreshUrl": "https://oauth2.googleapis.com/token",
+    "revokeUrl": "https://oauth2.googleapis.com/revoke",
+    "scopes": "https://www.googleapis.com/auth/analytics.readonly"
+  },
+  "targets": {
+    "dev": {
+      "apiHost": "api.contentful.com",
+      "organizationId": { "env": "CONTENTFUL_ORG_ID" },
+      "appDefinitionId": "5eHTUt9pILTGjYk3VFE9ta",
+      "redirectUri": "https://google-analytics-4-v2-dev.ctfapps.net/index.html",
+      "clientId": "<non-prod Google OAuth client ID>"
+    },
+    "test": {
+      "apiHost": "api.contentful.com",
+      "organizationId": { "env": "DEV_TESTING_ORG_ID" },
+      "appDefinitionId": "42yub8HtSmIclUlVBHpHHP",
+      "redirectUri": "https://google-analytics-4-v2-dev.ctfapps.net/index.html",
+      "clientId": "<non-prod Google OAuth client ID>"
+    },
+    "production": {
+      "apiHost": "api.contentful.com",
+      "organizationId": { "env": "DEFINITIONS_ORG_ID" },
+      "appDefinitionId": "5DlxOS0KvGS1Wk362xgvbN",
+      "redirectUri": "https://google-analytics-4-v2.ctfapps.net/index.html",
+      "clientId": "<production Google OAuth client ID>"
+    }
+  }
+}

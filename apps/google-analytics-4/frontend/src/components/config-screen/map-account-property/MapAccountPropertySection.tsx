@@ -1,76 +1,82 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { Stack, Box, Subheading, Paragraph, Skeleton, Flex } from '@contentful/f36-components';
-import { AccountSummariesType } from 'types';
+import { AccountSummaries } from 'apis/apiTypes';
 import { KeyValueMap } from '@contentful/app-sdk/dist/types/entities';
+import Note from 'components/common/Note/Note';
+import { AccountsState } from 'components/config-screen/api-access/ApiAccessSection';
 import MapAccountPropertyDropdown from 'components/config-screen/map-account-property/MapAccountPropertyDropdown';
 
 interface Props {
-  accountsSummaries: AccountSummariesType[];
+  accounts: AccountsState;
   parameters: KeyValueMap;
-  mergeSdkParameters: Function;
-  onIsValidAccountProperty: Function;
+  mergeSdkParameters: (parameters: KeyValueMap) => void;
   originalPropertyId: string;
-  isApiAccessLoading: boolean;
 }
 
+const byDisplayName = (a: { displayName: string }, b: { displayName: string }) =>
+  a.displayName.localeCompare(b.displayName);
+
+const sortAccountSummaries = (accounts: AccountSummaries): AccountSummaries =>
+  accounts
+    .map((account) => ({
+      ...account,
+      propertySummaries: [...account.propertySummaries].sort(byDisplayName),
+    }))
+    .sort(byDisplayName);
+
 export default function MapAccountPropertySection(props: Props) {
-  const {
-    accountsSummaries,
-    parameters,
-    mergeSdkParameters,
-    onIsValidAccountProperty,
-    originalPropertyId,
-    isApiAccessLoading,
-  } = props;
+  const { accounts, parameters, mergeSdkParameters, originalPropertyId } = props;
 
-  const [selectedPropertyId, setSelectedPropertyId] = useState<string>('');
-  const [sortedAccountSummaries, setSortedAccountSummaries] = useState<AccountSummariesType[]>([]);
-  const [loadingProperties, setLoadingProperties] = useState<boolean>(true);
-  const [loadingParameters, setLoadingParameters] = useState<boolean>(true);
-  const [isPropertyIdInOptions, setIsPropertyIdInOptions] = useState<boolean>(true);
+  const selectedPropertyId: string = parameters.propertyId ?? '';
+  const readyAccounts = accounts.status === 'ready' ? accounts.accounts : undefined;
 
-  useEffect(() => {
-    if (parameters.propertyId === originalPropertyId) {
-      const isInOptions = sortedAccountSummaries.some((accountSummary) => {
-        return accountSummary.propertySummaries.some((propertySummary) => {
-          return propertySummary.property === originalPropertyId;
-        });
-      });
+  const sortedAccountSummaries = useMemo(
+    () => sortAccountSummaries(readyAccounts ?? []),
+    [readyAccounts]
+  );
 
-      setIsPropertyIdInOptions(isInOptions);
-    }
-  }, [sortedAccountSummaries, originalPropertyId, parameters.propertyId]);
-
-  useEffect(() => {
-    if (parameters.propertyId) {
-      setSelectedPropertyId(parameters.propertyId);
-      onIsValidAccountProperty(true);
-    } else {
-      onIsValidAccountProperty(false);
-    }
-    setLoadingParameters(false);
-  }, [onIsValidAccountProperty, parameters.propertyId]);
-
-  useEffect(() => {
-    accountsSummaries.sort((a, b) => {
-      return a.displayName < b.displayName ? -1 : a.displayName > b.displayName ? 1 : 0;
-    });
-
-    accountsSummaries.forEach((accountSummary) => {
-      accountSummary.propertySummaries.sort((a, b) => {
-        return a.displayName < b.displayName ? -1 : a.displayName > b.displayName ? 1 : 0;
-      });
-    });
-
-    setSortedAccountSummaries(accountsSummaries);
-    setLoadingProperties(false);
-  }, [accountsSummaries]);
+  // Only the saved property can be "deleted"; a freshly picked one always comes from the options
+  const isPropertyIdInOptions =
+    selectedPropertyId !== originalPropertyId ||
+    sortedAccountSummaries.some((accountSummary) =>
+      accountSummary.propertySummaries.some(
+        (propertySummary) => propertySummary.property === originalPropertyId
+      )
+    );
 
   const handleSelectionChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const _selectedPropertyId = e.target.value;
-    setSelectedPropertyId(_selectedPropertyId);
-    mergeSdkParameters({ propertyId: _selectedPropertyId });
-    onIsValidAccountProperty(true);
+    mergeSdkParameters({ propertyId: e.target.value });
+  };
+
+  const renderBody = () => {
+    switch (accounts.status) {
+      case 'loading':
+        return (
+          <Flex marginTop="none" fullWidth={true}>
+            <Skeleton.Container svgHeight={139}>
+              <Skeleton.BodyText numberOfLines={6} />
+            </Skeleton.Container>
+          </Flex>
+        );
+      case 'disconnected':
+      case 'error':
+        // The account list was not read, so nothing can be said about the saved property
+        return (
+          <Note body="Connect Google above to see the available properties." variant="warning" />
+        );
+      case 'ready':
+        return (
+          <Box marginTop="none">
+            <MapAccountPropertyDropdown
+              onSelectionChange={handleSelectionChange}
+              isPropertyIdInOptions={isPropertyIdInOptions}
+              selectedPropertyId={selectedPropertyId}
+              sortedAccountSummaries={sortedAccountSummaries}
+              originalPropertyId={originalPropertyId}
+            />
+          </Box>
+        );
+    }
   };
 
   return (
@@ -82,23 +88,7 @@ export default function MapAccountPropertySection(props: Props) {
           website where your content appears.
         </Paragraph>
       </div>
-      {!loadingProperties && !loadingParameters && !isApiAccessLoading ? (
-        <Box marginTop="none">
-          <MapAccountPropertyDropdown
-            onSelectionChange={handleSelectionChange}
-            isPropertyIdInOptions={isPropertyIdInOptions}
-            selectedPropertyId={selectedPropertyId}
-            sortedAccountSummaries={sortedAccountSummaries}
-            originalPropertyId={originalPropertyId}
-          />
-        </Box>
-      ) : (
-        <Flex marginTop="none" fullWidth={true}>
-          <Skeleton.Container svgHeight={139}>
-            <Skeleton.BodyText numberOfLines={6} />
-          </Skeleton.Container>
-        </Flex>
-      )}
+      {renderBody()}
     </Stack>
   );
 }

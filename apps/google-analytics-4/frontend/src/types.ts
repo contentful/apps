@@ -1,7 +1,8 @@
 import { IdsAPI } from '@contentful/app-sdk';
 
 export interface AppInstallationParameters {
-  serviceAccountKeyId: ServiceAccountKeyId;
+  // Left over from the service account setup. Never read or written by the app.
+  serviceAccountKeyId?: ServiceAccountKeyId;
   contentTypes?: ContentTypes;
   contentTypeRules?: ContentTypeRule[];
   propertyId: string;
@@ -83,8 +84,8 @@ export interface RunReportResponse {
 export type GAMatchDimension = 'unifiedPagePathScreen' | 'pagePathPlusQueryString';
 export type GAStringMatchType = 'EXACT' | 'PARTIAL_REGEXP';
 
+// The property is not sent: the app function reads it from the app installation.
 export interface RunReportParamsType {
-  propertyId: string;
   slug: string;
   matchDimension?: GAMatchDimension;
   matchType?: GAStringMatchType;

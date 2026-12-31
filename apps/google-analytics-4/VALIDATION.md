@@ -477,3 +477,34 @@ Note: If you use a local app definition, make sure its request-verification secr
 - Do `Total views` and `Unique views` both render correctly?
 - Do preset ranges and custom ranges work without layout glitches?
 - Does the footer summarize multi-rule entries clearly?
+
+## Google OAuth live staging checklist
+
+Run before merging the change that switches the app to App Functions and Google OAuth.
+The service account steps above apply only to the previous release.
+
+| Prerequisite | Owner |
+|--------------|-------|
+| Staging org and sandbox app definition | Developer |
+| Callback host `google-analytics-4-v2-dev.ctfapps.net` serving the build (`sync:callback:test`) | Infra, then CI |
+| Google OAuth Web client, `analytics.readonly`, redirect `https://google-analytics-4-v2-dev.ctfapps.net/index.html` | Developer |
+| Test GA4 property with Viewer access | Developer |
+| App Definition enabled for the OAuth SDK | Contentful platform team |
+| Provider config: `npm run oauth-config -- <target> --apply` | Developer |
+| App iframe origin listed in `src/oauthOrigins.ts` | Developer |
+| Upload and upsert actions (`npm run deploy:dev`, or `deploy:test` in CI) | Developer |
+
+1. Fresh install: save with nothing set.
+2. Connect, consent, popup closes, status shows connected.
+3. Pick a property, assign content types, save.
+4. Sidebar charts render; gaps are zero-filled; unpadded custom ranges work.
+5. Reload; the connection persists.
+6. A report loads after the access token expires.
+7. A non-admin editor sees data.
+8. Disconnect shows the reconnect note; Connect again works.
+9. Deny consent: popup closes, still disconnected.
+10. A property without access shows the no-access note.
+11. An install that still has `serviceAccountKeyId` shows the reconnect note.
+12. In devtools, no `code` or `state` appears in Sentry or Segment requests.
+    The popup ends on the callback host, and its message comes from that origin.
+13. Revert drill: redeploy the previous frontend to the sandbox; a space saved after the switch still works.

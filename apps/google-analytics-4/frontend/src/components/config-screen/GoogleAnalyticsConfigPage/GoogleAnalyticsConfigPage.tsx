@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppExtensionSDK, AppState, EditorInterface } from '@contentful/app-sdk';
 import { useSDK } from '@contentful/react-apps-toolkit';
-import { isEmpty } from 'lodash';
 import GoogleAnalyticsIcon from 'components/common/GoogleAnalyticsIcon';
 import { styles } from 'components/config-screen/GoogleAnalyticsConfigPage/GoogleAnalyticsConfigPage.styles';
 import Splitter from 'components/common/Splitter';
-import ApiAccessSection from 'components/config-screen/api-access/ApiAccessSection';
+import ApiAccessSection, {
+  AccountsState,
+} from 'components/config-screen/api-access/ApiAccessSection';
 import AboutSection from 'components/config-screen/header/AboutSection';
-import { AccountSummariesType, ServiceAccountKey } from 'types';
 import { Box } from '@contentful/f36-components';
 import AssignContentTypeSection from 'components/config-screen/assign-content-type/AssignContentTypeSection';
 import MapAccountPropertySection from 'components/config-screen/map-account-property/MapAccountPropertySection';
 import { KeyValueMap } from '@contentful/app-sdk/dist/types/entities';
 import { generateEditorInterfaceAssignments } from 'helpers/contentTypeHelpers/contentTypeHelpers';
-import fetchWithSignedRequest from 'helpers/signed-requests';
-import { config } from 'config';
-import { convertServiceAccountKeyToServiceAccountKeyId } from 'utils/serviceAccountKey';
 import HyperLink from 'components/common/HyperLink/HyperLink';
 import { ExternalLinkIcon } from '@contentful/f36-icons';
 import {
@@ -23,41 +20,47 @@ import {
   normalizeContentTypeRules,
 } from 'helpers/contentTypeRules/contentTypeRules';
 
+interface PendingSave {
+  parameters: KeyValueMap;
+  editorInterface: Partial<EditorInterface>;
+}
+
 export default function GoogleAnalyticsConfigPage() {
-  const [accountsSummaries, setAccountsSummaries] = useState<AccountSummariesType[]>([]);
-  const [isInEditMode, setIsInEditMode] = useState<boolean>(false);
+  const [accounts, setAccounts] = useState<AccountsState>({ status: 'loading' });
   const [isAppInstalled, setIsAppInstalled] = useState<boolean>(false);
   const [parameters, setParameters] = useState<KeyValueMap>({});
-  const [isValidAccountProperty, setIsValidAccountProperty] = useState<boolean>(true);
   const [isValidContentTypeAssignment, setIsValidContentTypeAssignment] = useState<boolean>(true);
   const [currentEditorInterface, setCurrentEditorInterface] = useState<Partial<EditorInterface>>(
-    {} as Partial<EditorInterface>
+    {}
   );
   const [originalParameters, setOriginalParameters] = useState<KeyValueMap>({});
-  const [hasServiceCheckErrors, setHasServiceCheckErrors] = useState<boolean>(true);
-  const [validKeyFile, setValidKeyFile] = useState<ServiceAccountKey | undefined>();
-  const [isSavingConfiguration, setIsSavingConfiguration] = useState<boolean>(false);
   const [showContentTypeValidation, setShowContentTypeValidation] = useState<boolean>(false);
-  const [isApiAccessLoading, setIsApiAccessLoading] = useState(true);
+  // What the last onConfigure returned; it becomes the saved state once the platform confirms
+  const pendingSave = useRef<PendingSave>();
 
   const sdk = useSDK<AppExtensionSDK>();
-  const cma = sdk.cma;
 
-  const handleHasServiceCheckErrorsChange = (hasErrors: boolean) => {
-    setHasServiceCheckErrors(hasErrors);
-  };
+  const mergeSdkParameters = useCallback((_parameters: KeyValueMap) => {
+    setParameters((previous) => ({ ...previous, ..._parameters }));
+  }, []);
+
+  // The property and content type sections only exist when the app is installed and either
+  // the account has properties to pick from or a property was already saved.
+  const hasProperties = accounts.status === 'ready' && accounts.accounts.length > 0;
+  const showPropertySection = isAppInstalled && Boolean(hasProperties || parameters.propertyId);
 
   /** SDK Parameters handlers/effects **/
-  const mergeSdkParameters = (_parameters: KeyValueMap) => {
-    setParameters({ ...parameters, ..._parameters });
-  };
-
   useEffect(() => {
     const fetchParametersFromSdk = async () => {
-      const _parameters = await sdk.app.getParameters();
-      if (_parameters) {
-        setParameters(_parameters);
-        setOriginalParameters(_parameters);
+      try {
+        const _parameters = await sdk.app.getParameters();
+        if (_parameters) {
+          // Anything the user already picked wins over what was loaded
+          setParameters((previous) => ({ ..._parameters, ...previous }));
+          setOriginalParameters(_parameters);
+        }
+      } catch (e) {
+        sdk.notifier.error('The saved configuration could not be loaded');
       }
     };
 
@@ -66,80 +69,34 @@ export default function GoogleAnalyticsConfigPage() {
 
   useEffect(() => {
     const fetchEditorInterfaceFromSdk = async () => {
-      const _currentState: AppState | null = await sdk.app.getCurrentState();
-      if (_currentState) {
-        setCurrentEditorInterface(_currentState ? _currentState.EditorInterface : {});
+      try {
+        const _currentState: AppState | null = await sdk.app.getCurrentState();
+        if (_currentState) {
+          setCurrentEditorInterface(_currentState.EditorInterface);
+        }
+      } catch (e) {
+        sdk.notifier.error('The current content type assignments could not be loaded');
       }
     };
 
     fetchEditorInterfaceFromSdk();
   }, [sdk]);
 
-  const postServiceKeyFileToBackend = useCallback(
-    async (validKeyFile: ServiceAccountKey) => {
-      const apiCredentialsUrl = new URL(`${config.backendApiUrl}/api/service_account_key_file`);
-      const encodedServiceAccountKeyId = window.btoa(
-        JSON.stringify(convertServiceAccountKeyToServiceAccountKeyId(validKeyFile))
-      );
+  const handleConfigure = useCallback(async () => {
+    setShowContentTypeValidation(true);
 
-      const res = await fetchWithSignedRequest(
-        apiCredentialsUrl,
-        sdk.ids.app,
-        cma,
-        'PUT',
-        {
-          'X-Contentful-ServiceAccountKeyId': encodedServiceAccountKeyId,
-        },
-        validKeyFile
-      );
-
-      if (!res.ok) {
-        sdk.notifier.error(
-          'Error: Failed to store Google Service Account Key. Please try again. If the problem persists, please contact support.'
-        );
+    // Validity is derived from what the user can currently see and fix
+    if (showPropertySection) {
+      if (!parameters.propertyId) {
+        sdk.notifier.error('A valid property selection is required');
         return false;
       }
 
-      return true;
-    },
-    [cma, sdk.ids.app, sdk.notifier]
-  );
-
-  const handleConfigure = useCallback(async () => {
-    setIsSavingConfiguration(true);
-    setShowContentTypeValidation(true);
-
-    // if no serviceAccountKeyId (most likely when user is saving on first install without providing a key)
-    if (isEmpty(parameters.serviceAccountKeyId)) {
-      sdk.notifier.error('A valid service account key file is required');
-      setIsSavingConfiguration(false);
-      return false;
+      if (!isValidContentTypeAssignment) {
+        sdk.notifier.error('Invalid content types assignment');
+        return false;
+      }
     }
-
-    // when a key has already been saved, page is in edit mode, and valid key file is undefined, make it clear to user they are saving an old config if not providing a new valid one
-    if (parameters.serviceAccountKeyId && isInEditMode && isEmpty(validKeyFile)) {
-      sdk.notifier.error(
-        'The original service account key will be saved unless a new valid service account key file is provided.'
-      );
-      setIsSavingConfiguration(false);
-      return false;
-    }
-
-    // Property checks go here
-    if (!isValidAccountProperty && isAppInstalled && !isInEditMode) {
-      sdk.notifier.error('A valid property selection is required');
-      setIsSavingConfiguration(false);
-      return false;
-    }
-
-    // Content types checks go here
-    if (!isValidContentTypeAssignment && isAppInstalled && !isInEditMode) {
-      sdk.notifier.error('Invalid content types assignment');
-      setIsSavingConfiguration(false);
-      return false;
-    }
-
-    setIsInEditMode(false);
 
     let parametersToSave = parameters;
 
@@ -162,8 +119,10 @@ export default function GoogleAnalyticsConfigPage() {
       1
     );
 
-    setCurrentEditorInterface(newEditorInterfaceAssignments);
-    setOriginalParameters(parametersToSave);
+    pendingSave.current = {
+      parameters: parametersToSave,
+      editorInterface: newEditorInterfaceAssignments,
+    };
 
     const newAppState: AppState = {
       EditorInterface: newEditorInterfaceAssignments,
@@ -173,16 +132,7 @@ export default function GoogleAnalyticsConfigPage() {
       parameters: parametersToSave,
       targetState: newAppState,
     };
-  }, [
-    validKeyFile,
-    isValidAccountProperty,
-    isAppInstalled,
-    isInEditMode,
-    isValidContentTypeAssignment,
-    parameters,
-    currentEditorInterface,
-    sdk.notifier,
-  ]);
+  }, [showPropertySection, isValidContentTypeAssignment, parameters, currentEditorInterface, sdk]);
 
   // part 1 of transaction
   useEffect(() => {
@@ -192,68 +142,29 @@ export default function GoogleAnalyticsConfigPage() {
   /** App installation handlers/effects **/
   useEffect(() => {
     const getIsAppInstalled = async () => {
-      const isInstalled = await sdk.app.isInstalled();
-
-      setIsAppInstalled(isInstalled);
-
-      sdk.app.setReady();
+      try {
+        setIsAppInstalled(await sdk.app.isInstalled());
+      } catch (e) {
+        sdk.notifier.error('The installation state could not be loaded');
+      } finally {
+        sdk.app.setReady();
+      }
     };
 
     getIsAppInstalled();
   }, [sdk]);
 
-  const handleConfigurationCompleted = useCallback(async () => {
-    if (isEmpty(validKeyFile)) {
-      setIsSavingConfiguration(false);
-      return;
-    }
-
-    // Save valid google service account key file in backend
-    const keyFileSaved = await postServiceKeyFileToBackend(validKeyFile);
-    if (!keyFileSaved) {
-      sdk.notifier.error(
-        'Failed to save private key file. Please try again. Contact support if the problem persists.'
-      );
-    }
-
-    setIsAppInstalled(true);
-    setIsSavingConfiguration(false);
-  }, [postServiceKeyFileToBackend, sdk.notifier, validKeyFile]);
-
   // part 2 of transaction
   useEffect(() => {
-    sdk.app.onConfigurationCompleted(() => handleConfigurationCompleted());
-  }, [sdk, handleConfigurationCompleted]);
-
-  /** isValid handlers for each Configuration component **/
-  const handleIsValidAccountProperty = (isValid: boolean) => {
-    setIsValidAccountProperty(isValid);
-  };
-
-  const handleIsValidContentTypeAssignment = (isValid: boolean) => {
-    setIsValidContentTypeAssignment(isValid);
-  };
-
-  /** Shared state between ApiAccessSection and MapAccountPropertySection **/
-  const handleAccountSummariesChange = (_accountSummaries: any[]) => {
-    setAccountsSummaries(_accountSummaries);
-  };
-
-  const handleIsApiAccessLoading = (_isLoadingAdminApi: boolean) => {
-    setIsApiAccessLoading(_isLoadingAdminApi);
-  };
-
-  const handleInEditModeChange = (_isInEditMode: boolean) => {
-    setIsInEditMode(_isInEditMode);
-  };
-
-  const showPropertyDropdownAndContentTypeSection = () => {
-    return !hasServiceCheckErrors || parameters.propertyId;
-  };
-
-  const handleKeyFileUpdate = (_validKeyFile: ServiceAccountKey) => {
-    setValidKeyFile(_validKeyFile);
-  };
+    sdk.app.onConfigurationCompleted((err) => {
+      if (err) return;
+      setIsAppInstalled(true);
+      if (pendingSave.current) {
+        setOriginalParameters(pendingSave.current.parameters);
+        setCurrentEditorInterface(pendingSave.current.editorInterface);
+      }
+    });
+  }, [sdk]);
 
   return (
     <>
@@ -264,30 +175,21 @@ export default function GoogleAnalyticsConfigPage() {
         <ApiAccessSection
           isAppInstalled={isAppInstalled}
           parameters={parameters}
-          mergeSdkParameters={mergeSdkParameters}
-          onAccountSummariesChange={handleAccountSummariesChange}
-          isInEditMode={isInEditMode}
-          isSavingConfiguration={isSavingConfiguration}
-          onInEditModeChange={handleInEditModeChange}
-          onHasServiceCheckErrorsChange={handleHasServiceCheckErrorsChange}
-          onKeyFileUpdate={handleKeyFileUpdate}
-          onIsApiAccessLoading={handleIsApiAccessLoading}
+          onAccountsChange={setAccounts}
         />
-        {isAppInstalled && showPropertyDropdownAndContentTypeSection() && (
+        {showPropertySection && (
           <>
             <Splitter />
             <MapAccountPropertySection
-              accountsSummaries={accountsSummaries}
+              accounts={accounts}
               parameters={parameters}
-              onIsValidAccountProperty={handleIsValidAccountProperty}
               mergeSdkParameters={mergeSdkParameters}
               originalPropertyId={originalParameters.propertyId ?? ''}
-              isApiAccessLoading={isApiAccessLoading}
             />
             <Splitter />
             <AssignContentTypeSection
               mergeSdkParameters={mergeSdkParameters}
-              onIsValidContentTypeAssignment={handleIsValidContentTypeAssignment}
+              onIsValidContentTypeAssignment={setIsValidContentTypeAssignment}
               parameters={parameters}
               currentEditorInterface={currentEditorInterface}
               originalContentTypes={originalParameters.contentTypes ?? {}}
