@@ -54,8 +54,8 @@ export interface ServiceAccountKeyId {
 }
 
 export interface Row {
-  dimensionValues: { value: string; oneValue: string }[];
-  metricValues: { value: string; oneValue: string }[];
+  dimensionValues: { value: string; oneValue?: string }[];
+  metricValues: { value: string; oneValue?: string }[];
 }
 
 export interface RunReportResponse {
