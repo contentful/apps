@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { mockSdk, mockCma, validServiceKeyId } from '../../../../test/mocks';
+import { mockSdk, mockCma } from '../../../../test/mocks';
 import GoogleAnalyticsConfigPage from 'components/config-screen/GoogleAnalyticsConfigPage/GoogleAnalyticsConfigPage';
 import { vi } from 'vitest';
+import { mockAccountSummary } from '../../../../test/mocks/api/mockData';
 
 vi.mock('@contentful/react-apps-toolkit', () => ({
   useSDK: () => mockSdk,
@@ -15,9 +16,12 @@ vi.mock('contentful-management', () => ({
 const createWithResponse = vi.fn();
 mockCma.appActionCall = { createWithResponse };
 
-const respondWith = (actionId: string, body: unknown) => {
+// Map each action id to its response body, or to an Error to make the call fail
+const respond = (handlers: Record<string, unknown>) => {
   createWithResponse.mockImplementation(async (ids: { appActionId: string }) => {
-    if (ids.appActionId !== actionId) throw new Error(`unexpected action ${ids.appActionId}`);
+    const body = handlers[ids.appActionId];
+    if (body instanceof Error) throw body;
+    if (body === undefined) throw new Error(`unexpected action ${ids.appActionId}`);
     return { response: { body: JSON.stringify(body) } };
   });
 };
@@ -30,8 +34,9 @@ const saveAppInstallation = () => {
 
 describe('Google Analytics Page (not installed)', () => {
   beforeEach(() => {
-    mockSdk.app.getParameters.mockReturnValue(null);
-    mockSdk.app.isInstalled.mockReturnValue(false);
+    mockSdk.app.getParameters.mockResolvedValue(null);
+    mockSdk.app.isInstalled.mockResolvedValue(false);
+    vi.clearAllMocks();
     createWithResponse.mockReset();
   });
 
@@ -54,9 +59,17 @@ describe('Google Analytics Page (not installed)', () => {
   });
 });
 
+// Shape an install had before the app used Google OAuth
+const legacyServiceAccountKeyId = {
+  id: 'KEY_ID',
+  clientId: 'CLIENT_ID',
+  clientEmail: 'reader@example.iam.gserviceaccount.com',
+  projectId: 'PROJECT_ID',
+};
+
 describe('Google Analytics Page (installed)', () => {
   const legacyParameters = {
-    serviceAccountKeyId: validServiceKeyId,
+    serviceAccountKeyId: legacyServiceAccountKeyId,
     propertyId: 'properties/1234',
     contentTypes: {
       course: { slugField: 'shortDescription', urlPrefix: 'about' },
@@ -64,13 +77,14 @@ describe('Google Analytics Page (installed)', () => {
   };
 
   beforeEach(() => {
-    mockSdk.app.getParameters.mockReturnValue(legacyParameters);
-    mockSdk.app.isInstalled.mockReturnValue(true);
+    mockSdk.app.getParameters.mockResolvedValue(legacyParameters);
+    mockSdk.app.isInstalled.mockResolvedValue(true);
+    vi.clearAllMocks();
     createWithResponse.mockReset();
   });
 
   it('offers to connect and points out the previous service account key', async () => {
-    respondWith('checkOauthStatusAction', { connected: false });
+    respond({ checkOauthStatusAction: { connected: false } });
     render(<GoogleAnalyticsConfigPage />);
 
     expect(await screen.findByRole('button', { name: 'Connect with Google' })).toBeInTheDocument();
@@ -78,15 +92,10 @@ describe('Google Analytics Page (installed)', () => {
   });
 
   it('shows the connection and loads the accounts when connected', async () => {
-    createWithResponse.mockImplementation(async (ids: { appActionId: string }) => ({
-      response: {
-        body: JSON.stringify(
-          ids.appActionId === 'listAccountSummariesAction'
-            ? { accountSummaries: [] }
-            : { connected: true }
-        ),
-      },
-    }));
+    respond({
+      checkOauthStatusAction: { connected: true },
+      listAccountSummariesAction: { accountSummaries: [] },
+    });
     render(<GoogleAnalyticsConfigPage />);
 
     expect(await screen.findByText('Connected to Google')).toBeInTheDocument();
@@ -99,13 +108,62 @@ describe('Google Analytics Page (installed)', () => {
   });
 
   it('never changes the stored service account key when saving', async () => {
-    respondWith('checkOauthStatusAction', { connected: false });
+    respond({ checkOauthStatusAction: { connected: false } });
     render(<GoogleAnalyticsConfigPage />);
     await screen.findByRole('button', { name: 'Connect with Google' });
 
     const result = await saveAppInstallation();
 
-    expect(result.parameters.serviceAccountKeyId).toEqual(validServiceKeyId);
+    expect(result.parameters.serviceAccountKeyId).toEqual(legacyServiceAccountKeyId);
     expect(result.parameters.propertyId).toBe('properties/1234');
+  });
+
+  it('can save after disconnecting even when no property is saved', async () => {
+    mockSdk.app.getParameters.mockResolvedValue({});
+    respond({
+      checkOauthStatusAction: { connected: false },
+    });
+    render(<GoogleAnalyticsConfigPage />);
+    await screen.findByRole('button', { name: 'Connect with Google' });
+
+    const result = await saveAppInstallation();
+
+    expect(result).not.toBe(false);
+    expect(mockSdk.notifier.error).not.toHaveBeenCalled();
+  });
+
+  it('requires a property when accounts are listed', async () => {
+    mockSdk.app.getParameters.mockResolvedValue({});
+    respond({
+      checkOauthStatusAction: { connected: true },
+      listAccountSummariesAction: { accountSummaries: [mockAccountSummary] },
+    });
+    render(<GoogleAnalyticsConfigPage />);
+    await screen.findByTestId('accountPropertyDropdown');
+
+    const result = await saveAppInstallation();
+
+    expect(result).toBe(false);
+    expect(mockSdk.notifier.error).toHaveBeenCalledWith('A valid property selection is required');
+  });
+
+  it('does not report the saved property as deleted when the accounts fail to load', async () => {
+    respond({
+      checkOauthStatusAction: { connected: true },
+      listAccountSummariesAction: new Error('Google is down'),
+    });
+    render(<GoogleAnalyticsConfigPage />);
+
+    expect(await screen.findByText('Google is down')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorIcon')).toBeNull();
+    expect(screen.queryByText(/no longer available/)).toBeNull();
+  });
+
+  it('still finishes loading when the installation state cannot be read', async () => {
+    mockSdk.app.isInstalled.mockRejectedValue(new Error('boom'));
+    respond({ checkOauthStatusAction: { connected: false } });
+    render(<GoogleAnalyticsConfigPage />);
+
+    await waitFor(() => expect(mockSdk.app.setReady).toHaveBeenCalled());
   });
 });

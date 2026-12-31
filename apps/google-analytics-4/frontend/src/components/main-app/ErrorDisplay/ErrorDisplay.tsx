@@ -1,13 +1,10 @@
-import { ReactNode } from 'react';
 import Note from 'components/common/Note/Note';
 import { ApiErrorType, ERROR_TYPE_MAP, isApiErrorType } from 'apis/apiTypes';
 import {
   ANALYTICS_DATA_LOAD_ERROR_MSG,
   API_DISABLED_MSG,
   INVALID_ARGUMENT_MSG,
-  INVALID_SERVICE_ACCOUNT,
   NOT_CONNECTED_MSG,
-  PERMISSION_DENIED_MSG,
   PROPERTY_ACCESS_DENIED_MSG,
   QUOTA_EXCEEDED_MSG,
   REJECTED_REQUEST_MSG,
@@ -27,9 +24,6 @@ const BODY_BY_ERROR_TYPE: Record<string, (error: ApiErrorType) => string | JSX.E
   [ERROR_TYPE_MAP.rejectedRequest]: () => configPageLink(REJECTED_REQUEST_MSG),
   [ERROR_TYPE_MAP.notConnected]: () => configPageLink(NOT_CONNECTED_MSG),
   [ERROR_TYPE_MAP.propertyAccessDenied]: () => configPageLink(PROPERTY_ACCESS_DENIED_MSG),
-  [ERROR_TYPE_MAP.invalidServiceAccount]: () => configPageLink(INVALID_SERVICE_ACCOUNT),
-  [ERROR_TYPE_MAP.invalidServiceAccountKey]: () => configPageLink(INVALID_SERVICE_ACCOUNT),
-  [ERROR_TYPE_MAP.disabledDataApi]: () => PERMISSION_DENIED_MSG,
   [ERROR_TYPE_MAP.apiDisabled]: () => API_DISABLED_MSG,
   [ERROR_TYPE_MAP.quotaExceeded]: () => QUOTA_EXCEEDED_MSG,
   // written by the app function for the user, so it is safe to show as is

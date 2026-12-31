@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import { ERROR_TYPE_MAP as FUNCTION_ERROR_TYPE_MAP } from '../../functions/lib/errors';
 
-export type Headers = Record<string, string>;
-
-export const ZCredentials = z.object({
-  status: z.string(),
-});
-export type Credentials = z.infer<typeof ZCredentials>;
+// The functions and the frontend share one error map.
+export { ERROR_TYPE_MAP } from '../../functions/lib/errors';
 
 const ZPropertySummary = z.object({
   property: z.string(),
@@ -65,17 +60,6 @@ export const ZRunReportData = z.object({
 
 export type RunReportData = z.infer<typeof ZRunReportData>;
 
-export const ERROR_TYPE_MAP = {
-  ...FUNCTION_ERROR_TYPE_MAP,
-  // Lambda errors, removed with the lambda
-  disabledAdminApi: 'DisabledAdminApi',
-  disabledDataApi: 'DisabledDataApi',
-  noAccountsOrPropertiesFound: 'NoAccountsOrPropertiesFound',
-  invalidServiceAccount: 'InvalidServiceAccount',
-  invalidServiceAccountKey: 'InvalidServiceAccountKey',
-  missingServiceAccountKeyFile: 'MissingServiceAccountKeyFile',
-} as const;
-
 export const ZAuthorizeUrl = z.object({ authorizeUrl: z.string() });
 export const ZConnection = z.object({ connected: z.boolean() });
 export type Connection = z.infer<typeof ZConnection>;
@@ -93,6 +77,6 @@ export const ZApiErrorResponse = z.object({
 });
 export type ApiErrorResponse = z.infer<typeof ZApiErrorResponse>;
 
-export function isApiErrorType(error: any): error is ApiErrorType {
+export function isApiErrorType(error: unknown): error is ApiErrorType {
   return ZApiError.safeParse(error).success;
 }

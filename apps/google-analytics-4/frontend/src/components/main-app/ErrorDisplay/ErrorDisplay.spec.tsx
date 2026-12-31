@@ -5,9 +5,7 @@ import {
   ANALYTICS_DATA_LOAD_ERROR_MSG,
   API_DISABLED_MSG,
   INVALID_ARGUMENT_MSG,
-  INVALID_SERVICE_ACCOUNT,
   NOT_CONNECTED_MSG,
-  PERMISSION_DENIED_MSG,
   PROPERTY_ACCESS_DENIED_MSG,
   QUOTA_EXCEEDED_MSG,
   REJECTED_REQUEST_MSG,
@@ -43,25 +41,6 @@ describe('ErrorDisplay', () => {
     expect(hyperLink).toBeVisible();
   });
 
-  it('mounts with correct msg when error is of type DisabledDataApi', async () => {
-    render(
-      <ErrorDisplay
-        error={
-          new ApiError({
-            details: '',
-            message: '',
-            status: 404,
-            errorType: 'DisabledDataApi',
-          })
-        }
-      />
-    );
-
-    const warningMsg = await findByText(PERMISSION_DENIED_MSG);
-
-    expect(warningMsg).toBeVisible();
-  });
-
   it('mounts with correct msg when error is of type FailedFetch', async () => {
     const HYPER_LINK_COPY = 'contact support.';
     render(
@@ -79,54 +58,6 @@ describe('ErrorDisplay', () => {
 
     const warningMsg = await findByText(
       ANALYTICS_DATA_LOAD_ERROR_MSG.replace(HYPER_LINK_COPY, '').trim()
-    );
-    const hyperLink = getByTestId('cf-ui-text-link');
-
-    expect(warningMsg).toBeVisible();
-    expect(hyperLink).toBeVisible();
-  });
-
-  it('mounts with correct msg when error is of type InvalidServiceAccount', async () => {
-    const HYPER_LINK_COPY = 'app configuration page.';
-    render(
-      <ErrorDisplay
-        error={
-          new ApiError({
-            details: '',
-            message: '',
-            status: 404,
-            errorType: 'InvalidServiceAccount',
-          })
-        }
-      />
-    );
-
-    const warningMsg = await findByText(
-      INVALID_SERVICE_ACCOUNT.replace(HYPER_LINK_COPY, '').trim()
-    );
-    const hyperLink = getByTestId('cf-ui-text-link');
-
-    expect(warningMsg).toBeVisible();
-    expect(hyperLink).toBeVisible();
-  });
-
-  it('mounts with correct msg when error is of type InvalidServiceAccountKey', async () => {
-    const HYPER_LINK_COPY = 'app configuration page.';
-    render(
-      <ErrorDisplay
-        error={
-          new ApiError({
-            details: '',
-            message: '',
-            status: 404,
-            errorType: 'InvalidServiceAccountKey',
-          })
-        }
-      />
-    );
-
-    const warningMsg = await findByText(
-      INVALID_SERVICE_ACCOUNT.replace(HYPER_LINK_COPY, '').trim()
     );
     const hyperLink = getByTestId('cf-ui-text-link');
 
