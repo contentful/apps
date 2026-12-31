@@ -27,3 +27,25 @@ export function callAction(
   } as unknown as Parameters<ActionHandler>[1];
   return Promise.resolve(handler(event, context));
 }
+
+type FetchCall = { url: string; init: RequestInit };
+
+/** Stubs global fetch with queued responses; returns the recorded calls. */
+export function stubFetch(
+  ...responses: Array<{ status?: number; body?: unknown; raw?: string } | Error>
+): FetchCall[] {
+  const calls: FetchCall[] = [];
+  const queue = [...responses];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url: String(url), init });
+      const next = queue.shift();
+      if (!next) throw new Error('fetch called more times than stubbed');
+      if (next instanceof Error) throw next;
+      const text = next.raw ?? JSON.stringify(next.body ?? {});
+      return new Response(text, { status: next.status ?? 200 });
+    })
+  );
+  return calls;
+}

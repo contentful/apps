@@ -1,0 +1,18 @@
+{
+  "accountSummaries": [
+    {
+      "name": "accountSummaries/100",
+      "account": "accounts/100",
+      "displayName": "Account One",
+      "propertySummaries": [
+        {
+          "property": "properties/1001",
+          "displayName": "Site A",
+          "propertyType": "PROPERTY_TYPE_ORDINARY",
+          "parent": "accounts/100"
+        }
+      ]
+    }
+  ],
+  "nextPageToken": "page-2-token"
+}
